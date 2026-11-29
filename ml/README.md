@@ -150,3 +150,13 @@ No model files yet? The camera still works and says "Sign model not trained yet"
 
 `features.py` (Python) and `frontend/src/lib/features.js` must stay identical. After a change, run
 `python make_fixture.py` then `cd ../frontend && npm run test:features`.
+
+### Record your own clips with the webcam (best way to get good results)
+```
+py -3.10 record_clips.py pain help doctor      # these words
+py -3.10 record_clips.py --core                # the main words, one after another
+py -3.10 record_clips.py idle --count 5        # hands up but NOT signing
+```
+SPACE = record / stop, D = delete the last clip, N = next word, Q = quit. Clips go to `videos/<word>/me1.mp4`...
+Then `py -3.10 extract_sequences.py --participant P01` and `py -3.10 train.py --per-clip 150`.
+Keep your shoulders and elbows in the picture.
