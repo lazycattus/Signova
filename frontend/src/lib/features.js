@@ -1,8 +1,9 @@
-// What the sign model "sees" in ONE video frame: 145 numbers.
+// What the sign model "sees" in ONE video frame: 153 numbers.
 //   126  both hands (21 points x x,y,z each, zeros if a hand is missing)
 //     8  where each hand is compared to the face (wrist + index fingertip, x and y)
 //     3  head: turn left/right, nod up/down, tilt sideways
 //     8  face expression: mouth open, smile, frown, pucker, brows down, brows up, eyes closed, cheeks puffed
+//     8  ARMS: both elbows and both wrists (x,y) compared to the shoulders, in shoulder widths
 //
 // This is the SAME maths as ml/features.py. If you change one, change the other
 // (ml/fixtures/frame_fixture.json + `npm run test:features` check that they agree).
@@ -11,7 +12,8 @@ export const WINDOW = 40 // frames the model looks at
 export const FPS = 20 // frames per second (40 / 20 = 2 seconds)
 
 export const HAND_NUMBERS = 126
-export const FEATURE_COUNT = 145
+export const FACE_END = 145 // the face part ends here, the arm numbers come after it
+export const FEATURE_COUNT = 153
 
 // FaceLandmarker point numbers
 const NOSE = 1
@@ -88,8 +90,27 @@ function faceNumbers(hands, face, aspect) {
   return [...handFace, yaw, pitch, roll, ...expressionNumbers(face.blend ?? {})]
 }
 
-export function frameFeatures(hands, face, aspect) {
-  const nums = [...handNumbers(hands), ...faceNumbers(hands, face, aspect)]
+// pose: null, or { points: { 11: [x,y], 12: .., 13: .., 14: .., 15: .., 16: .. } }  (shoulders, elbows, wrists)
+function poseNumbers(pose, aspect) {
+  const none = zeros(8)
+  if (!pose) return none
+  const p = pose.points
+  const xy = (i) => [p[i][0] * aspect, p[i][1]]
+  const ls = xy(11)
+  const rs = xy(12)
+  const width = dist(ls, rs)
+  if (width < 1e-6) return none
+  const mid = [(ls[0] + rs[0]) / 2, (ls[1] + rs[1]) / 2]
+  const out = []
+  for (const i of [13, 14, 15, 16]) {
+    const q = xy(i)
+    out.push((q[0] - mid[0]) / width, (q[1] - mid[1]) / width)
+  }
+  return out
+}
+
+export function frameFeatures(hands, face, aspect, pose = null) {
+  const nums = [...handNumbers(hands), ...faceNumbers(hands, face, aspect), ...poseNumbers(pose, aspect)]
   if (nums.length !== FEATURE_COUNT) throw new Error(`expected ${FEATURE_COUNT} numbers, got ${nums.length}`)
   return nums
 }
@@ -105,6 +126,15 @@ export function slotHands(result) {
     slots[label] = hand.map((q) => [q.x, q.y, q.z])
   })
   return slots
+}
+
+// PoseLandmarker result -> { points } or null when no body is seen
+export function readPose(result) {
+  const lm = result?.landmarks?.[0]
+  if (!lm) return null
+  const points = {}
+  for (const i of [11, 12, 13, 14, 15, 16]) points[i] = [lm[i].x, lm[i].y]
+  return { points }
 }
 
 // FaceLandmarker result -> { points, blend } or null when no face is seen

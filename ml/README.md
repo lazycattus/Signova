@@ -74,7 +74,7 @@ Combine all `data/*.csv`, train in Google Colab, export the model.
 
 The first scripts above save ONE still picture per row. A still picture cannot tell apart signs that look the
 same and differ by movement, head nod/shake, eyebrows or mouth. So this newer path keeps a short video window
-(2 seconds) with, per frame, 145 numbers: both hands (126), where the hands are compared to the face (8),
+(2 seconds) with, per frame, 153 numbers: both hands (126), where the hands are compared to the face (8),
 head turn / nod / tilt (3) and face expression (8). The maths is in `features.py`.
 
 ### Step 1: videos in folders (same layout as 1b)

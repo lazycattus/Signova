@@ -52,3 +52,11 @@ Short record of project decisions, newest first. Add a line when you and your pa
 - **Future work:** optional stored history (off by default, auto-deleted, nurse sign-in) if the supervisor approves.
 - **Affects:** SRS use case SRS_UC_06 and requirements FR 6.0 to FR 6.3 (moved to future work); task "Session
   history log" becomes "Visit list on screen (not saved)".
+
+## 30 Nov 2026: Add the arms (elbows and wrists) to what the model sees
+
+- **Why:** many BIM signs differ by where the arm is, not only the hand. The model only had hands + face.
+- **What:** 8 more numbers per frame (153 in total): both elbows and both wrists compared to the shoulders (MediaPipe
+  PoseLandmarker, lite model), in shoulder widths, so distance from the camera does not matter. Same maths in
+  `ml/features.py` and `frontend/src/lib/features.js` (parity test covers it).
+- **Needs:** the camera must show the shoulders. Old trained models do not match (features changed): extract and train again.

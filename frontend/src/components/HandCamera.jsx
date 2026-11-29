@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { FaceLandmarker, FilesetResolver, HandLandmarker, DrawingUtils } from '@mediapipe/tasks-vision'
+import { FaceLandmarker, FilesetResolver, HandLandmarker, PoseLandmarker, DrawingUtils } from '@mediapipe/tasks-vision'
 import { flattenHands } from '../lib/landmarks'
-import { frameFeatures, readFace, slotHands } from '../lib/features'
+import { frameFeatures, readFace, readPose, slotHands } from '../lib/features'
 import { loadSignModel, SignRecognizer } from '../lib/recognizer'
 import { SIGNS } from '../lib/bimSentence'
 
@@ -10,6 +10,9 @@ const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
 const FACE_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
+
+const POSE_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'
 
 // Messages under the camera. Pass lang="ms" for Bahasa Malaysia (default is English).
 const TEXT = {
@@ -89,6 +92,7 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
   const onStreamRef = useRef(onStream)
   const onSignRef = useRef(onSign)
   const faceRef = useRef(null)
+  const poseRef = useRef(null)
   const recognizerRef = useRef(null)
   const t = TEXT[lang] ?? TEXT.en
   const [status, setStatus] = useState('loading') // a key of TEXT, translated when shown
@@ -109,6 +113,7 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
     if (!recognize) return
     let cancelled = false
     let face
+    let pose
     ;(async () => {
       try {
         const model = await loadSignModel()
@@ -136,12 +141,26 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
         // no face tracking: the hands still work, the model just gets zeros for the face
         console.warn('Face tracking not available', err)
       }
+      try {
+        const vision = await FilesetResolver.forVisionTasks(WASM_URL)
+        pose = await PoseLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate: 'GPU' },
+          runningMode: 'VIDEO',
+          numPoses: 1,
+        })
+        if (cancelled) pose.close()
+        else poseRef.current = pose
+      } catch (err) {
+        console.warn('Arm tracking not available', err) // the model then gets zeros for the arms
+      }
     })()
     return () => {
       cancelled = true
       recognizerRef.current = null
       faceRef.current = null
+      poseRef.current = null
       face?.close()
+      pose?.close()
     }
   }, [recognize])
 
@@ -240,7 +259,8 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
         const recognizer = recognizerRef.current
         if (recognizer) {
           const faceResult = faceRef.current?.detectForVideo(video, ts)
-          const features = frameFeatures(slotHands(result), readFace(faceResult), video.videoWidth / video.videoHeight)
+          const poseResult = poseRef.current?.detectForVideo(video, ts)
+          const features = frameFeatures(slotHands(result), readFace(faceResult), video.videoWidth / video.videoHeight, readPose(poseResult))
           recognizer.push(features, result.landmarks.length > 0, ts)
         }
       }

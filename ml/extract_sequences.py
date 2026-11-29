@@ -14,7 +14,7 @@ For every video it:
   1. runs MediaPipe on the hands AND the face,
   2. keeps 20 frames per second,
   3. cuts away the start and end where no hand is visible,
-  4. saves the frames of the sign (145 numbers per frame, see features.py).
+  4. saves the frames of the sign (153 numbers per frame, see features.py).
 
 Output: data/sequences_P01.npz  (re-running overwrites it). Only numbers, no video is copied.
 Use a different --participant for each person / video source, e.g. P01 = your own recordings,
@@ -33,13 +33,18 @@ from mediapipe.tasks.python import vision
 
 from collect_data import MODEL_PATH as HAND_MODEL_PATH, SIGNS, ensure_model as ensure_hand_model
 from extract_from_video import MAX_WIDTH, find_videos
-from features import FPS, HAND_NUMBERS, FEATURE_COUNT, frame_features, read_face, slot_hands
+from features import FACE_END, FPS, HAND_NUMBERS, FEATURE_COUNT, frame_features, read_face, read_pose, slot_hands
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FACE_MODEL_PATH = os.path.join(HERE, "models", "face_landmarker.task")
 FACE_MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/face_landmarker/"
     "face_landmarker/float16/1/face_landmarker.task"
+)
+POSE_MODEL_PATH = os.path.join(HERE, "models", "pose_landmarker.task")
+POSE_MODEL_URL = (
+    "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
+    "pose_landmarker_lite/float16/1/pose_landmarker_lite.task"
 )
 MARGIN = 2  # keep a couple of frames before/after the first/last hand
 
@@ -50,6 +55,14 @@ def ensure_face_model():
     os.makedirs(os.path.dirname(FACE_MODEL_PATH), exist_ok=True)
     print("Downloading face model (first time only)...")
     urllib.request.urlretrieve(FACE_MODEL_URL, FACE_MODEL_PATH)
+
+
+def ensure_pose_model():
+    if os.path.exists(POSE_MODEL_PATH):
+        return
+    os.makedirs(os.path.dirname(POSE_MODEL_PATH), exist_ok=True)
+    print("Downloading arm/body model (first time only)...")
+    urllib.request.urlretrieve(POSE_MODEL_URL, POSE_MODEL_PATH)
 
 
 def make_landmarkers():
@@ -68,7 +81,14 @@ def make_landmarkers():
             output_face_blendshapes=True,
         )
     )
-    return hands, face
+    pose = vision.PoseLandmarker.create_from_options(
+        vision.PoseLandmarkerOptions(
+            base_options=mp_python.BaseOptions(model_asset_path=POSE_MODEL_PATH),
+            running_mode=vision.RunningMode.VIDEO,
+            num_poses=1,
+        )
+    )
+    return hands, face, pose
 
 
 def trim(frames):
@@ -81,7 +101,7 @@ def trim(frames):
     return arr[max(0, idx[0] - MARGIN): idx[-1] + MARGIN + 1]
 
 
-def process_video(path, hands, face, show=False):
+def process_video(path, hands, face, pose, show=False):
     cap = cv2.VideoCapture(path)
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     frames, n, next_t, last_ms = [], 0, 0.0, -1
@@ -103,7 +123,8 @@ def process_video(path, hands, face, show=False):
         last_ms = ms
         hand_result = hands.detect_for_video(image, ms)
         face_result = face.detect_for_video(image, ms)
-        frames.append(frame_features(slot_hands(hand_result), read_face(face_result), w / h))
+        pose_result = pose.detect_for_video(image, ms)
+        frames.append(frame_features(slot_hands(hand_result), read_face(face_result), w / h, read_pose(pose_result)))
         if show:
             cv2.imshow("extract (Q to stop)", frame)
             if cv2.waitKey(1) & 0xFF == ord("q"):
@@ -128,19 +149,23 @@ def main():
 
     ensure_hand_model()
     ensure_face_model()
-    clips, labels, names, no_face = [], [], [], 0
+    ensure_pose_model()
+    clips, labels, names, no_face, no_arms = [], [], [], 0, 0
     start = time.time()
     for k, (label, path) in enumerate(found, 1):
-        hands, face = make_landmarkers()  # fresh trackers per video (the time restarts at 0)
-        frames = process_video(path, hands, face, args.show)
+        hands, face, pose = make_landmarkers()  # fresh trackers per video (the time restarts at 0)
+        frames = process_video(path, hands, face, pose, args.show)
         hands.close()
         face.close()
+        pose.close()
         seg = trim(frames) if frames else None
         if seg is None or len(seg) < 4:
             print(f"[{k}/{len(found)}] {label}/{os.path.basename(path)}: no hand found, skipped")
             continue
-        if np.abs(seg[:, HAND_NUMBERS:]).sum() == 0:
+        if np.abs(seg[:, HAND_NUMBERS:FACE_END]).sum() == 0:
             no_face += 1
+        if np.abs(seg[:, FACE_END:]).sum() == 0:
+            no_arms += 1
         clips.append(seg)
         labels.append(label)
         names.append(os.path.relpath(path, args.videos))
@@ -160,6 +185,8 @@ def main():
         per[lab] = per.get(lab, 0) + 1
     print(f"\nSaved {len(clips)} clips to {out} in {time.time() - start:.0f}s")
     print(f"Signs covered: {len(per)} of {len(SIGNS)}. Fewest clips: {min(per.values())}")
+    if no_arms:
+        print(f"WARNING: no arms/shoulders were found in {no_arms} clip(s). Arm numbers are empty there (the camera must show the shoulders).")
     if no_face:
         print(f"WARNING: no face was found in {no_face} clip(s). Head/face numbers are empty there.")
 
