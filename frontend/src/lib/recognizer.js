@@ -109,7 +109,8 @@ export function isHeadshake(ys) {
 
 export class SignRecognizer {
   // model: { labels, predict(frames) }   onState(state)   onSign(id, confidence)
-  constructor(model, { onState, onSign, headshakeMeansNo = HEADSHAKE_MEANS_NO } = {}) {
+  constructor(model, { onState, onSign, headshakeMeansNo = HEADSHAKE_MEANS_NO, debug = false } = {}) {
+    this.debug = debug // also report the 3 best guesses (including idle), for testing
     this.headshakeMeansNo = headshakeMeansNo
     this.model = model
     this.onState = onState
@@ -152,6 +153,9 @@ export class SignRecognizer {
     for (let i = 1; i < probs.length; i++) if (probs[i] > probs[best]) best = i
     const label = this.model.labels[best]
     const confidence = probs[best]
+    const top = this.debug
+      ? Array.from(probs, (p, i) => [this.model.labels[i], p]).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      : null
 
     if (label === this.streakLabel) this.streak++
     else {
@@ -160,9 +164,10 @@ export class SignRecognizer {
     }
 
     let accepted = false
-    if (!this.latched && confidence >= MIN_CONFIDENCE && this.streak >= STABLE_SAMPLES) {
+    const isSign = label !== 'idle' // 'idle' = the model says nobody is signing a word (hands up and waiting)
+    if (isSign && !this.latched && confidence >= MIN_CONFIDENCE && this.streak >= STABLE_SAMPLES) {
       accepted = true
-    } else if (this.latched && label !== this.accepted && confidence >= CHANGE_CONFIDENCE && this.streak >= CHANGE_SAMPLES) {
+    } else if (isSign && this.latched && label !== this.accepted && confidence >= CHANGE_CONFIDENCE && this.streak >= CHANGE_SAMPLES) {
       accepted = true
     }
     if (accepted) {
@@ -176,8 +181,8 @@ export class SignRecognizer {
       this.negated = true
       this.onSign?.('no', 1)
     }
-    const guess = this.latched ? this.accepted : confidence >= SHOW_CONFIDENCE ? label : null
-    this.emit(guess, this.latched ? this.acceptedConfidence : confidence, this.latched)
+    const guess = this.latched ? this.accepted : isSign && confidence >= SHOW_CONFIDENCE ? label : null
+    this.emit(guess, this.latched ? this.acceptedConfidence : confidence, this.latched, top)
   }
 
   canNegate(id) {
@@ -186,10 +191,10 @@ export class SignRecognizer {
   }
 
   // only tell the screen when something visible changed
-  emit(guess, confidence, accepted) {
-    const key = `${guess}|${Math.round(confidence * 20)}|${accepted}`
+  emit(guess, confidence, accepted, top = null) {
+    const key = `${guess}|${Math.round(confidence * 20)}|${accepted}|${top ? top.map(([l, p]) => `${l}${Math.round(p * 20)}`).join() : ''}`
     if (key === this.shown) return
     this.shown = key
-    this.onState?.({ guess, confidence, accepted })
+    this.onState?.({ guess, confidence, accepted, top })
   }
 }

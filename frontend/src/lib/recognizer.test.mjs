@@ -127,3 +127,23 @@ test('headshake rule is OFF by default (BIM has its own NO sign)', () => {
   run(shake.map(withTurn))
   assert.deepEqual(signs, ['pain']) // no "no" is added
 })
+
+test('"idle" (hands up, not signing) is never accepted and shows no word', () => {
+  const states = []
+  const signs = []
+  const model = { labels: ['pain', 'idle'], predict: () => [0.02, 0.98] }
+  const rec = new SignRecognizer(model, { onSign: (id) => signs.push(id), onState: (st) => states.push(st) })
+  let now = 0
+  for (let i = 0; i < 30; i++) { now += 50; rec.push(hand, true, now) }
+  assert.deepEqual(signs, [])
+  assert.ok(states.every((st) => st.guess === null))
+})
+
+test('debug mode reports the 3 best guesses, including idle', () => {
+  const states = []
+  const model = { labels: ['pain', 'help', 'idle'], predict: () => [0.2, 0.1, 0.7] }
+  const rec = new SignRecognizer(model, { onState: (st) => states.push(st), debug: true })
+  let now = 0
+  for (let i = 0; i < 5; i++) { now += 50; rec.push(hand, true, now) }
+  assert.deepEqual(states.at(-1).top.map(([l]) => l), ['idle', 'pain', 'help'])
+})

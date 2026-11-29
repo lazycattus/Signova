@@ -6,7 +6,7 @@ import { buildSentence, SIGNS } from './bimSentence.js'
 const ids = Object.keys(SIGNS)
 const isSentence = (s) => typeof s === 'string' && s.length > 3 && /[.?!]$/.test(s) && /^[A-Z]/.test(s)
 
-test('there are 40 signs', () => assert.equal(ids.length, 40))
+test('there are 52 signs', () => assert.equal(ids.length, 52))
 
 test('every sign alone gives a sentence in English and Malay', () => {
   for (const id of ids) {
@@ -34,7 +34,7 @@ test('yes / no answers read correctly', () => {
 
 test('sign order does not matter', () => {
   assert.deepEqual(buildSentence(['last_night', 'head', 'pain']), buildSentence(['pain', 'head', 'last_night']))
-  assert.equal(buildSentence(['pain', 'head', 'last_night']).en, 'I have pain in my head since last night.')
+  assert.equal(buildSentence(['pain', 'head', 'last_night']).en, 'I have had pain in my head since last night.')
 })
 
 test('a time or intensity sign alone is a full sentence', () => {
@@ -59,4 +59,62 @@ test('saya / awak / dia change who the sentence is about', () => {
 test('a person sign alone, or with a sentence that does not use it, still says something', () => {
   assert.equal(buildSentence(['saya']).en, 'This is about me.')
   assert.equal(buildSentence(['dia', 'today']).en, 'This is about him or her. It is happening today.')
+})
+
+test('help desk sentences', () => {
+  const en = (w) => buildSentence(w).en
+  const bm = (w) => buildSentence(w).bm
+  assert.equal(en(['appointment']), 'I have an appointment.')
+  assert.equal(bm(['appointment']), 'Saya ada temu janji.')
+  assert.equal(en(['appointment', 'morning']), 'My appointment is in the morning.')
+  assert.equal(bm(['appointment', 'morning']), 'Temu janji saya pada waktu pagi.')
+  assert.equal(en(['appointment', 'afternoon']), 'My appointment is in the afternoon.')
+  assert.equal(en(['appointment', 'evening']), 'My appointment is in the evening.')
+  assert.equal(bm(['appointment', 'evening']), 'Temu janji saya pada waktu petang.')
+  assert.equal(bm(['appointment', 'afternoon']), 'Temu janji saya pada waktu tengah hari.')
+  assert.equal(en(['appointment', 'tomorrow']), 'My appointment is tomorrow.')
+  assert.equal(en(['appointment', 'when']), 'When is my appointment?')
+  assert.equal(bm(['appointment', 'when']), 'Bila temu janji saya?')
+  assert.equal(en(['no', 'appointment']), 'I do not have an appointment.')
+  assert.equal(en(['dia', 'appointment', 'morning']), 'His or her appointment is in the morning.')
+  assert.equal(en(['register']), 'I want to register.')
+  assert.equal(en(['register', 'where']), 'Where can I register?')
+  assert.equal(bm(['register', 'where']), 'Di mana saya boleh mendaftar?')
+  assert.equal(en(['pharmacy', 'where']), 'Where is the pharmacy?')
+  assert.equal(bm(['pharmacy', 'where']), 'Di mana farmasi?')
+  assert.equal(en(['wait']), 'I will wait.')
+  assert.equal(en(['wait', 'when']), 'How long must I wait?')
+  assert.equal(en(['toilet', 'where']), 'Where is the toilet?')
+  assert.equal(bm(['toilet', 'where']), 'Tandas di mana?')
+})
+
+test('the examples from the supervisor / patient', () => {
+  assert.equal(buildSentence(['pain', 'last_night']).bm, 'Saya sakit sejak semalam.')
+  assert.equal(buildSentence(['pain', 'last_night']).en, 'I have been in pain since last night.')
+  assert.equal(buildSentence(['fever', 'last_night']).en, 'I have had a fever since last night.')
+  assert.equal(buildSentence(['dizzy', 'last_night']).en, 'I have felt dizzy since last night.')
+  assert.equal(buildSentence(['dia', 'fever', 'last_night']).en, 'He or she has had a fever since last night.')
+  assert.equal(buildSentence(['no', 'fever', 'last_night']).en, 'I have not had a fever since last night.')
+})
+
+test('intensity comes before the time', () => {
+  assert.equal(buildSentence(['pain', 'very', 'last_night']).en, 'I have been in pain very much since last night.')
+  assert.equal(buildSentence(['pain', 'very', 'last_night']).bm, 'Saya sakit sangat sejak semalam.')
+})
+
+test('link words: ada (have), mahu (want), perlu (need), sejak (since)', () => {
+  const en = (w) => buildSentence(w).en
+  const bm = (w) => buildSentence(w).bm
+  assert.equal(en(['saya', 'mahu', 'water']), 'I want water.')
+  assert.equal(bm(['saya', 'mahu', 'water']), 'Saya mahu air.')
+  assert.equal(en(['saya', 'perlu', 'doctor']), 'I need the doctor.')
+  assert.equal(en(['saya', 'ada', 'appointment', 'morning']), 'My appointment is in the morning.')
+  assert.equal(en(['pain', 'sejak', 'morning']), 'I have been in pain since this morning.')
+  assert.equal(bm(['pain', 'sejak', 'morning']), 'Saya sakit sejak pagi tadi.')
+  assert.equal(bm(['pain', 'sejak', 'last_night']), 'Saya sakit sejak semalam.')
+  assert.equal(en(['mahu', 'appointment']), 'I want an appointment.')
+  assert.equal(en(['sejak']), 'Since when?')
+  assert.equal(en(['mahu']), 'I want something.')
+  assert.equal(en(['no', 'perlu']), 'I do not need anything.')
+  assert.equal(en(['dia', 'mahu', 'water']), 'He or she wants water.')
 })

@@ -46,7 +46,7 @@ def find_videos(video_dir):
         if not os.path.isdir(folder_path):
             continue
         label = folder.strip().lower().replace(" ", "_").replace("-", "_")
-        if label not in SIGNS:
+        if label not in SIGNS and label != "idle":  # "idle" = not signing (hands up, waiting, moving around)
             unknown.append(folder)
             continue
         for name in sorted(os.listdir(folder_path)):

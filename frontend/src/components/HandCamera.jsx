@@ -118,6 +118,7 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
           return
         }
         recognizerRef.current = new SignRecognizer(model, {
+          debug: new URLSearchParams(window.location.search).has('debug'), // open /recognition?debug=1
           onState: setCaption,
           onSign: (id, confidence) => onSignRef.current?.(id, confidence),
         })
@@ -277,6 +278,13 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
         {recognize && enabled && modelState === 'none' && (
           <div className="absolute left-2 top-2 rounded-md bg-slate-900/80 px-2 py-1 text-xs font-medium text-amber-300">
             {t.noModel}
+          </div>
+        )}
+        {recognize && enabled && caption?.top && (
+          <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/70 px-2 py-1 font-mono text-xs text-lime-300">
+            {caption.top.map(([label, p]) => (
+              <div key={label}>{label.padEnd(10, '\u00A0')} {Math.round(p * 100)}%</div>
+            ))}
           </div>
         )}
         {recognize && enabled && caption?.guess && SIGNS[caption.guess] && (

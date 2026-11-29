@@ -122,6 +122,31 @@ def augmented_window(clip, rng):
     return place(clip, rng.randint(0, WINDOW - len(clip)))
 
 
+IDLE = "idle"  # the "not signing" answer: hands up and waiting, or moving around without a sign
+
+
+def idle_windows(clips, count, rng):
+    """
+    Made automatically from the sign clips: one frame held still for a while (a raised hand that waits).
+    A real sign always MOVES, so a still hand must not become a word. You can add real examples too:
+    put clips in ml/videos/idle/ (hands up and waiting, adjusting hair, moving hands without signing).
+    """
+    out = []
+    pool = [c[0] for c in clips if c[1] != IDLE]
+    for _ in range(count):
+        frames = rng.choice(pool)
+        has_hand = np.where(np.abs(frames[:, :HAND_NUMBERS]).sum(axis=1) > 0)[0]
+        if len(has_hand) == 0:
+            continue
+        frame = frames[rng.choice(list(has_hand))]
+        length = rng.randint(6, WINDOW)
+        # a tiny drift, like a hand that is not perfectly still
+        hold = np.tile(frame, (length, 1)) + np.random.default_rng(rng.randrange(1 << 30)).normal(0, 0.003, (length, FEATURE_COUNT))
+        hold[:, FACE_START:] = frame[FACE_START:]
+        out.append(place(hold.astype(np.float32), rng.randint(0, WINDOW - length)))
+    return out
+
+
 def build_set(clips, labels, per_clip, seed, augment):
     rng = random.Random(seed)
     xs, ys = [], []
@@ -135,6 +160,13 @@ def build_set(clips, labels, per_clip, seed, augment):
             for w in centered_windows(frames):
                 xs.append(w)
                 ys.append(y)
+    if augment and IDLE in labels:
+        sign_clips = [c for c in clips if c[1] != IDLE]
+        classes = max(1, len(labels) - 1)
+        count = max(40, per_clip * max(1, len(sign_clips)) // classes)  # as many as an average sign
+        for w in idle_windows(clips, count, rng):
+            xs.append(w)
+            ys.append(labels.index(IDLE))
     return np.stack(xs), np.array(ys)
 
 
@@ -198,9 +230,9 @@ def main():
         raise SystemExit("No data/sequences_*.npz found. Run extract_sequences.py first.")
     from collect_data import SIGNS
     present = {c[1] for c in clips}
-    labels = [s for s in SIGNS if s in present]
-    print(f"{len(clips)} clips, {len(labels)} of {len(SIGNS)} signs.")
-    counts = {l: sum(1 for c in clips if c[1] == l) for l in labels}
+    labels = [s for s in SIGNS if s in present] + [IDLE]
+    print(f"{len(clips)} clips, {len(labels) - 1} of {len(SIGNS)} signs (+ the 'idle' answer, so raised hands alone are not a word).")
+    counts = {l: sum(1 for c in clips if c[1] == l) for l in labels if l != IDLE}
     few = [l for l, n in counts.items() if n < 3]
     if few:
         print(f"Only 1-2 clips (no honest test for these): {', '.join(few)}")

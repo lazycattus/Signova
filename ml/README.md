@@ -21,7 +21,7 @@ Keys (click the camera window first):
 | R | auto-record on/off (about 5 samples per second) |
 | Q or ESC | quit |
 
-- Goal: 100 samples per sign per participant, 40 signs (4,000 rows per person).
+- Goal: 100 samples per sign per participant, 52 signs (5,200 rows per person).
   The full list, grouped by sentence slot, is `SIGNS_BY_SLOT` at the top of `collect_data.py`.
   Tip: do one group at a time (e.g. all symptoms first). Auto-record (R) takes about 20 seconds per sign.
 - Vary hand position, distance, speed and lighting a little between samples.
@@ -33,7 +33,7 @@ Keys (click the camera window first):
 
 Film each sign (phone is fine), then let the script do the tracking.
 
-1. Put videos in a folder per sign (folder name = label, must match the 40 signs):
+1. Put videos in a folder per sign (folder name = label, must match the signs in collect_data.py):
    ```
    ml/videos/pain/clip1.mp4
    ml/videos/pain/clip2.mp4
@@ -90,6 +90,29 @@ ml/videos/thank_you/take1.mov
   facing the camera so the face and both hands are visible. Film with the normal camera, not a mirror mode.
 - Aim for at least 5 clips per sign. With only 1-2 clips the model still trains, but there is no honest test
   for that sign and the live result will be weak.
+
+**The "idle" answer (so raised hands alone don't become a word).** Training adds an `idle` answer by itself
+(a hand held still, because a real sign always moves). It works better with real examples: film 3-5 short clips
+of NOT signing (hands raised and waiting, adjusting hair or glasses, moving hands around without a sign) and put
+them in `ml/videos/idle/`. They are used like any other sign folder.
+
+**Videos downloaded from a dictionary (file names in Malay)?** Let the script put them in the right folders:
+
+```bash
+python organize_videos.py "D:\fyp\video"
+```
+
+It copies (your originals stay), ignores the .png pictures, and prints which signs have a video, which words it
+did not use, which words only have a picture, and which signs still have NO video.
+
+**Starting clean** (delete the old results, keep the downloaded MediaPipe models):
+
+```powershell
+Remove-Item data\sequences_*.npz -ErrorAction SilentlyContinue
+Remove-Item models\signova.keras -ErrorAction SilentlyContinue
+Remove-Item ..\frontend\public\models\signova -Recurse -ErrorAction SilentlyContinue
+Remove-Item videos\* -Recurse -ErrorAction SilentlyContinue
+```
 
 ### Step 2: videos to numbers
 
