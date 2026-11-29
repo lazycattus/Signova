@@ -21,7 +21,7 @@ Keys (click the camera window first):
 | R | auto-record on/off (about 5 samples per second) |
 | Q or ESC | quit |
 
-- Goal: 100 samples per sign per participant, 52 signs (5,200 rows per person).
+- Goal: 100 samples per sign per participant, 58 signs (5,800 rows per person).
   The full list, grouped by sentence slot, is `SIGNS_BY_SLOT` at the top of `collect_data.py`.
   Tip: do one group at a time (e.g. all symptoms first). Auto-record (R) takes about 20 seconds per sign.
 - Vary hand position, distance, speed and lighting a little between samples.
@@ -74,7 +74,7 @@ Combine all `data/*.csv`, train in Google Colab, export the model.
 
 The first scripts above save ONE still picture per row. A still picture cannot tell apart signs that look the
 same and differ by movement, head nod/shake, eyebrows or mouth. So this newer path keeps a short video window
-(2 seconds) with, per frame, 145 numbers: both hands (126), where the hands are compared to the face (8),
+(2 seconds) with, per frame, 153 numbers: both hands (126), where the hands are compared to the face (8),
 head turn / nod / tilt (3) and face expression (8). The maths is in `features.py`.
 
 ### Step 1: videos in folders (same layout as 1b)

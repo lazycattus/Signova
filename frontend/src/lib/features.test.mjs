@@ -10,7 +10,7 @@ const cases = JSON.parse(readFileSync(new URL('../../../ml/fixtures/frame_fixtur
 for (const c of cases) {
   test(`same numbers as Python: ${c.name}`, () => {
     const face = c.face && { points: Object.fromEntries(Object.entries(c.face.points)), blend: c.face.blend }
-    const got = frameFeatures(c.hands, face, c.aspect)
+    const got = frameFeatures(c.hands, face, c.aspect, c.pose)
     assert.equal(got.length, FEATURE_COUNT)
     got.forEach((v, i) => assert.ok(Math.abs(v - c.expected[i]) < 1e-9, `number ${i}: ${v} vs ${c.expected[i]}`))
   })

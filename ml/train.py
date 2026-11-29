@@ -29,10 +29,10 @@ import random
 
 import numpy as np
 
-from features import FEATURE_COUNT, FPS, HAND_NUMBERS, WINDOW
+from features import FACE_END, FEATURE_COUNT, FPS, HAND_NUMBERS, WINDOW
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FACE_START = HAND_NUMBERS  # columns from here on are hand-vs-face, head and expression numbers
+FACE_START = HAND_NUMBERS  # columns from here on are hand-vs-face, head, expression and arm numbers (the arm ones start at FACE_END)
 
 
 # ----------------------------------------------------------------------------- data
@@ -117,7 +117,9 @@ def augmented_window(clip, rng):
     clip[active, FACE_START:] += np.random.default_rng(rng.randrange(1 << 30)).normal(0, 0.01, (active.sum(), FEATURE_COUNT - FACE_START))
 
     if rng.random() < 0.12:  # sometimes the face is not found: the model must still cope
-        clip[:, FACE_START:] = 0
+        clip[:, FACE_START:FACE_END] = 0
+    if rng.random() < 0.08:  # ...or the arms
+        clip[:, FACE_END:] = 0
 
     return place(clip, rng.randint(0, WINDOW - len(clip)))
 

@@ -6,7 +6,7 @@ import { buildSentence, SIGNS } from './bimSentence.js'
 const ids = Object.keys(SIGNS)
 const isSentence = (s) => typeof s === 'string' && s.length > 3 && /[.?!]$/.test(s) && /^[A-Z]/.test(s)
 
-test('there are 52 signs', () => assert.equal(ids.length, 52))
+test('there are 58 signs', () => assert.equal(ids.length, 58))
 
 test('every sign alone gives a sentence in English and Malay', () => {
   for (const id of ids) {
@@ -117,4 +117,14 @@ test('link words: ada (have), mahu (want), perlu (need), sejak (since)', () => {
   assert.equal(en(['mahu']), 'I want something.')
   assert.equal(en(['no', 'perlu']), 'I do not need anything.')
   assert.equal(en(['dia', 'mahu', 'water']), 'He or she wants water.')
+})
+
+test('betul / salah / belum / belum pernah / menyakitkan / susah', () => {
+  assert.equal(buildSentence(['correct']).en, 'That is correct.')
+  assert.equal(buildSentence(['wrong']).bm, 'Salah.')
+  assert.equal(buildSentence(['not_yet']).en, 'Not yet.')
+  assert.equal(buildSentence(['never']).bm, 'Belum pernah.')
+  assert.equal(buildSentence(['painful']).en, 'I find it painful.')
+  assert.equal(buildSentence(['dia', 'difficult']).en, 'He or she finds it difficult.')
+  assert.equal(buildSentence(['breathe', 'difficult']).en, 'I have difficulty breathing.') // not said twice
 })

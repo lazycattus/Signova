@@ -1,4 +1,4 @@
-import { FEATURE_COUNT, FPS, WINDOW } from './features.js'
+import { FACE_END, FEATURE_COUNT, FPS, WINDOW } from './features.js'
 import { SIGNS } from './bimSentence.js'
 
 // ---------------------------------------------------------------------------------------------
@@ -79,7 +79,7 @@ const HANDS_DOWN_SAMPLES = 10 // 0.5 second without hands = the sign is finished
 // confirms a headshake is really used like this. A wrong "no" is a risky mistake in healthcare.
 // To try it: set to true (the "no" shows as a word that can be deleted).
 export const HEADSHAKE_MEANS_NO = false
-const HEAD_TURN_INDEX = 126 + 8 // the "head turn" number inside the 145 (see features.js)
+const HEAD_TURN_INDEX = 126 + 8 // the "head turn" number inside the numbers (see features.js)
 const SHAKE_SAMPLES = 30 // look at the last 1.5 seconds
 const SHAKE_MIN_SWING = 0.03 // head turn (as part of face width) that counts as a real swing
 const SHAKE_MIN_REVERSALS = 3 // left-right-left-right
@@ -132,13 +132,13 @@ export class SignRecognizer {
     this.shown = ''
   }
 
-  // features: the 145 numbers of this frame, hasHands: is at least one hand visible, now: ms
+  // features: the numbers of this frame, hasHands: is at least one hand visible, now: ms
   push(features, hasHands, now) {
     if (now - this.lastSampleAt < 1000 / FPS - 2) return // keep FPS samples per second
     this.lastSampleAt = now
     this.frames.shift()
     this.frames.push(features)
-    const hasFace = features.some((v, i) => i >= 126 && v !== 0)
+    const hasFace = features.some((v, i) => i >= 126 && i < FACE_END && v !== 0)
     this.turns.push(hasFace ? features[HEAD_TURN_INDEX] : null)
     if (this.turns.length > SHAKE_SAMPLES) this.turns.shift()
     this.handsDown = hasHands ? 0 : this.handsDown + 1

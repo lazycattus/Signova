@@ -1,11 +1,12 @@
 """
 Signova: what the model "sees" in ONE video frame.
 
-One frame = 145 numbers:
+One frame = 153 numbers:
     126   both hands, 21 points x (x,y,z) each (same as before, zeros if a hand is missing)
       8   where each hand is compared to the face (wrist and index fingertip, x and y)
       3   head movement: turn left/right, nod up/down, tilt sideways
       8   face expression: mouth open, smile, frown, pucker, brows down, brows up, eyes closed, cheeks puffed
+      8   ARMS: both elbows and both wrists (x,y) compared to the shoulders, in shoulder widths
 
 The model reads a short WINDOW of these frames (about 2 seconds), so it can tell
 signs apart by MOVEMENT and by head/face, not only by the hand shape in one picture.
@@ -23,7 +24,12 @@ HAND_NUMBERS = 126
 HAND_FACE_NUMBERS = 8
 HEAD_NUMBERS = 3
 EXPRESSION_NUMBERS = 8
-FEATURE_COUNT = HAND_NUMBERS + HAND_FACE_NUMBERS + HEAD_NUMBERS + EXPRESSION_NUMBERS  # 145
+POSE_NUMBERS = 8
+FACE_END = HAND_NUMBERS + HAND_FACE_NUMBERS + HEAD_NUMBERS + EXPRESSION_NUMBERS  # 145: the face part ends here
+FEATURE_COUNT = FACE_END + POSE_NUMBERS  # 153
+
+# PoseLandmarker point numbers: shoulders, elbows, wrists (the person's left, then right)
+L_SHOULDER, R_SHOULDER, L_ELBOW, R_ELBOW, L_WRIST, R_WRIST = 11, 12, 13, 14, 15, 16
 
 # FaceLandmarker point numbers used for head position
 NOSE, LEFT_CHEEK, RIGHT_CHEEK, FOREHEAD, CHIN = 1, 234, 454, 10, 152
@@ -110,9 +116,34 @@ def hand_numbers(hands):
     return out
 
 
-def frame_features(hands, face, aspect):
-    """The 145 numbers for one frame."""
-    nums = hand_numbers(hands) + face_numbers(hands, face, aspect)
+def pose_numbers(pose, aspect):
+    """
+    pose: None, or {"points": {11: (x,y), 12: .., 13: .., 14: .., 15: .., 16: ..}} (from PoseLandmarker)
+    8 numbers: left elbow, right elbow, left wrist, right wrist (x,y), each = (point - middle of the shoulders)
+    / shoulder width. So it does not matter how far you sit from the camera. Zeros if no body is found.
+    """
+    if pose is None:
+        return [0.0] * POSE_NUMBERS
+    p = pose["points"]
+
+    def xy(i):
+        return (p[i][0] * aspect, p[i][1])
+
+    ls, rs = xy(L_SHOULDER), xy(R_SHOULDER)
+    width = math.dist(ls, rs)
+    if width < 1e-6:
+        return [0.0] * POSE_NUMBERS
+    mid = ((ls[0] + rs[0]) / 2, (ls[1] + rs[1]) / 2)
+    out = []
+    for i in (L_ELBOW, R_ELBOW, L_WRIST, R_WRIST):
+        q = xy(i)
+        out += [(q[0] - mid[0]) / width, (q[1] - mid[1]) / width]
+    return out
+
+
+def frame_features(hands, face, aspect, pose=None):
+    """The 153 numbers for one frame."""
+    nums = hand_numbers(hands) + face_numbers(hands, face, aspect) + pose_numbers(pose, aspect)
     assert len(nums) == FEATURE_COUNT
     return nums
 
@@ -130,6 +161,14 @@ def slot_hands(result):
             label = "Right" if slots["Left"] is not None else "Left"
         slots[label] = [(p.x, p.y, p.z) for p in hand]
     return slots
+
+
+def read_pose(result):
+    """PoseLandmarker result -> {"points": ...} or None if no body."""
+    if not result.pose_landmarks:
+        return None
+    lm = result.pose_landmarks[0]
+    return {"points": {i: (lm[i].x, lm[i].y) for i in (L_SHOULDER, R_SHOULDER, L_ELBOW, R_ELBOW, L_WRIST, R_WRIST)}}
 
 
 def read_face(result):

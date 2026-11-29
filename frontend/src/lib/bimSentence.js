@@ -8,6 +8,7 @@ const RAW = {
     ['pain', 'sakit', 'pain'], ['dizzy', 'pening', 'dizzy'], ['breathe', 'bernafas', 'breathe'],
     ['headache', 'sakit kepala', 'headache'], ['fever', 'demam', 'fever'], ['allergy', 'alahan', 'allergy'],
     ['hungry', 'lapar', 'hungry'], ['vomit', 'muntah', 'vomit'], ['cough', 'batuk', 'cough'], ['cold', 'selesema', 'cold'],
+    ['painful', 'menyakitkan', 'painful'], ['difficult', 'susah', 'difficult'],
   ],
   body: [
     ['head', 'kepala', 'head'], ['chest', 'dada', 'chest'], ['stomach', 'perut', 'stomach'],
@@ -24,7 +25,8 @@ const RAW = {
     ['water', 'air', 'water'], ['toilet', 'tandas', 'toilet'],
   ],
   question: [['what', 'apa', 'what'], ['when', 'bila', 'when'], ['where', 'di mana', 'where']],
-  reply: [['yes', 'ya', 'yes'], ['no', 'tidak', 'no'], ['repeat', 'ulang', 'repeat'], ['thank_you', 'terima kasih', 'thank you']],
+  reply: [['yes', 'ya', 'yes'], ['no', 'tidak', 'no'], ['repeat', 'ulang', 'repeat'], ['thank_you', 'terima kasih', 'thank you'],
+    ['correct', 'betul', 'correct'], ['wrong', 'salah', 'wrong'], ['not_yet', 'belum', 'not yet'], ['never', 'belum pernah', 'never']],
   emergency: [['emergency', 'kecemasan', 'emergency'], ['help', 'tolong', 'help'], ['ambulance', 'ambulans', 'ambulance'], ['stop', 'berhenti', 'stop']],
   subject: [['saya', 'saya', 'I'], ['awak', 'awak', 'you'], ['dia', 'dia', 'he or she']], // BIM points to the person
   link: [['ada', 'ada', 'have'], ['mahu', 'mahu', 'want'], ['perlu', 'perlu', 'need'], ['sejak', 'sejak', 'since']], // BIM signs these word by word
@@ -64,6 +66,8 @@ const SYMPTOM = {
   vomit: { bm: 'muntah', en: 'am vomiting', nbm: 'tidak muntah', nen: 'am not vomiting' },
   cough: { bm: 'batuk', en: 'have a cough', nbm: 'tidak batuk', nen: 'do not have a cough' },
   cold: { bm: 'selesema', en: 'have a cold', nbm: 'tidak selesema', nen: 'do not have a cold' },
+  painful: { bm: 'rasa menyakitkan', en: 'find it painful', nbm: 'tidak rasa menyakitkan', nen: 'do not find it painful' },
+  difficult: { bm: 'rasa susah', en: 'find it difficult', nbm: 'tidak rasa susah', nen: 'do not find it difficult' },
 }
 
 const TIME = {
@@ -83,6 +87,7 @@ const NEED = {
 
 const REPLY = {
   yes: ['Ya.', 'Yes.'], no: ['Tidak.', 'No.'], repeat: ['Sila ulang.', 'Please repeat.'], thank_you: ['Terima kasih.', 'Thank you.'],
+  correct: ['Betul.', 'That is correct.'], wrong: ['Salah.', 'That is wrong.'], not_yet: ['Belum.', 'Not yet.'], never: ['Belum pernah.', 'Never.'],
 }
 
 const EMERGENCY = {
@@ -102,6 +107,8 @@ function sincePerfect(text) {
   const rules = [
     [/^am not /, 'have not been '],
     [/^am /, 'have been '],
+    [/^do not find /, 'have not found '],
+    [/^find /, 'have found '],
     [/^do not feel /, 'have not felt '],
     [/^feel /, 'have felt '],
     [/^do not have /, 'have not had '],
@@ -123,6 +130,7 @@ function agree(text, who) {
     .replace(/^do not /, third ? 'does not ' : 'do not ')
     .replace(/^have /, third ? 'has ' : 'have ')
     .replace(/^feel /, third ? 'feels ' : 'feel ')
+    .replace(/^find /, third ? 'finds ' : 'find ')
   return out
 }
 
@@ -289,7 +297,9 @@ export function buildSentence(ids) {
     return { bm: lines.map((l) => l[0]).join(' '), en: lines.map((l) => l[1]).join(' ') }
   }
 
-  const symptoms = of('symptom')
+  // "painful" next to "pain" and "difficult" next to "breathe" would say the same thing twice
+  const allSymptoms = of('symptom')
+  const symptoms = allSymptoms.filter((s) => !(s.id === 'painful' && allSymptoms.some((x) => x.id === 'pain')) && !(s.id === 'difficult' && allSymptoms.some((x) => x.id === 'breathe')))
   const needs = of('need')
   const question = of('question')[0]
   const body = of('body')[0]

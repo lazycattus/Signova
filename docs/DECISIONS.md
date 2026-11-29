@@ -18,7 +18,7 @@ Short record of project decisions, newest first. Add a line when you and your pa
   after a headshake exists (`HEADSHAKE_MEANS_NO` in `recognizer.js`) but stays off until a BIM teacher or Deaf signer
   confirms a headshake is used like that. A wrong "no" would be a risky mistake. The head and face numbers are still
   used by the model to tell signs apart.
-- **52 signs, not 37 (and not the 20 in the proposal):** BIM signs the person by pointing, so `saya` (I), `awak` (you) and `dia`
+- **58 signs, not 37 (and not the 20 in the proposal):** BIM signs the person by pointing, so `saya` (I), `awak` (you) and `dia`
   (he or she) are real signs (a "subject" group). They change who the sentence is about: "dia" + "fever" = "He or she has a fever"
   (a parent or carer speaking for someone else). Help desk words were added so common help desk sentences work:
   `appointment`, `register`, `pharmacy`, `wait`, `where`, and the times `afternoon`, `evening`, `tomorrow`
@@ -52,3 +52,11 @@ Short record of project decisions, newest first. Add a line when you and your pa
 - **Future work:** optional stored history (off by default, auto-deleted, nurse sign-in) if the supervisor approves.
 - **Affects:** SRS use case SRS_UC_06 and requirements FR 6.0 to FR 6.3 (moved to future work); task "Session
   history log" becomes "Visit list on screen (not saved)".
+
+## 30 Nov 2026: Add the arms (elbows and wrists) to what the model sees
+
+- **Why:** many BIM signs differ by where the arm is, not only the hand. The model only had hands + face.
+- **What:** 8 more numbers per frame (153 in total): both elbows and both wrists compared to the shoulders (MediaPipe
+  PoseLandmarker, lite model), in shoulder widths, so distance from the camera does not matter. Same maths in
+  `ml/features.py` and `frontend/src/lib/features.js` (parity test covers it).
+- **Needs:** the camera must show the shoulders. Old trained models do not match (features changed): extract and train again.

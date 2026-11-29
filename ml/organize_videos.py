@@ -53,8 +53,10 @@ ALIASES = {
     "farmasi": "pharmacy", "tunggu": "wait", "menunggu": "wait",
     # link words
     "ada": "ada", "mahu": "mahu", "perlu": "perlu", "sejak": "sejak",
-    # typos seen in downloads
-    "sa;ah": None,  # "salah" (wrong) with a typo: not one of our signs
+    # extra replies and symptom words
+    "betul": "correct", "salah": "wrong", "sa;ah": "wrong",  # "sa;ah" = typo in a file name
+    "belum": "not_yet", "belum pernah": "never",
+    "menyakitkan": "painful", "susah": "difficult",
 }
 
 
