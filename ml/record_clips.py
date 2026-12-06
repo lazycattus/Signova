@@ -28,7 +28,7 @@ from collect_data import SIGNS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORE = ["pain", "help", "doctor", "nurse", "medicine", "water", "yes", "no", "thank_you", "repeat",
-        "saya", "awak", "dia", "dizzy", "breathe", "headache", "appointment", "ada", "mahu", "perlu", "sejak",
+        "saya", "dizzy", "breathe", "headache", "appointment", "ada", "mahu", "perlu", "sejak",
         "last_night", "morning", "afternoon", "evening", "night", "correct", "wrong", "not_yet", "never",
         "painful", "difficult", "hello"]
 WIDTH, HEIGHT, FPS = 640, 480, 30

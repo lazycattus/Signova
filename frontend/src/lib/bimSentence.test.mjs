@@ -6,7 +6,7 @@ import { buildSentence, SIGNS } from './bimSentence.js'
 const ids = Object.keys(SIGNS)
 const isSentence = (s) => typeof s === 'string' && s.length > 3 && /[.?!]$/.test(s) && /^[A-Z]/.test(s)
 
-test('there are 59 signs', () => assert.equal(ids.length, 59))
+test('there are 71 signs', () => assert.equal(ids.length, 71))
 
 test('every sign alone gives a sentence in English and Malay', () => {
   for (const id of ids) {
@@ -45,20 +45,10 @@ test('a time or intensity sign alone is a full sentence', () => {
 test('saya / awak / dia change who the sentence is about', () => {
   assert.equal(buildSentence(['saya', 'pain']).en, 'I am in pain.') // saya is not said twice
   assert.equal(buildSentence(['saya', 'fever']).bm, 'Saya demam.')
-  assert.equal(buildSentence(['dia', 'fever']).en, 'He or she has a fever.')
-  assert.equal(buildSentence(['dia', 'fever']).bm, 'Dia demam.')
-  assert.equal(buildSentence(['awak', 'fever']).en, 'You have a fever.')
-  assert.equal(buildSentence(['dia', 'pain', 'leg']).en, 'He or she has pain in his or her leg.')
-  assert.equal(buildSentence(['dia', 'dizzy']).en, 'He or she feels dizzy.')
-  assert.equal(buildSentence(['dia', 'doctor']).en, 'He or she needs the doctor.')
-  assert.equal(buildSentence(['dia', 'no', 'medicine']).en, 'He or she does not need medicine.')
-  assert.equal(buildSentence(['dia', 'no', 'fever']).en, 'He or she does not have a fever.')
-  assert.equal(buildSentence(['dia', 'help']).en, 'Help him or her!')
 })
 
 test('a person sign alone, or with a sentence that does not use it, still says something', () => {
   assert.equal(buildSentence(['saya']).en, 'This is about me.')
-  assert.equal(buildSentence(['dia', 'today']).en, 'This is about him or her. It is happening today.')
 })
 
 test('help desk sentences', () => {
@@ -76,7 +66,6 @@ test('help desk sentences', () => {
   assert.equal(en(['appointment', 'when']), 'When is my appointment?')
   assert.equal(bm(['appointment', 'when']), 'Bila temu janji saya?')
   assert.equal(en(['no', 'appointment']), 'I do not have an appointment.')
-  assert.equal(en(['dia', 'appointment', 'morning']), 'His or her appointment is in the morning.')
   assert.equal(en(['register']), 'I want to register.')
   assert.equal(en(['register', 'where']), 'Where can I register?')
   assert.equal(bm(['register', 'where']), 'Di mana saya boleh mendaftar?')
@@ -93,7 +82,6 @@ test('the examples from the supervisor / patient', () => {
   assert.equal(buildSentence(['pain', 'last_night']).en, 'I have been in pain since last night.')
   assert.equal(buildSentence(['fever', 'last_night']).en, 'I have had a fever since last night.')
   assert.equal(buildSentence(['dizzy', 'last_night']).en, 'I have felt dizzy since last night.')
-  assert.equal(buildSentence(['dia', 'fever', 'last_night']).en, 'He or she has had a fever since last night.')
   assert.equal(buildSentence(['no', 'fever', 'last_night']).en, 'I have not had a fever since last night.')
 })
 
@@ -116,7 +104,6 @@ test('link words: ada (have), mahu (want), perlu (need), sejak (since)', () => {
   assert.equal(en(['sejak']), 'Since when?')
   assert.equal(en(['mahu']), 'I want something.')
   assert.equal(en(['no', 'perlu']), 'I do not need anything.')
-  assert.equal(en(['dia', 'mahu', 'water']), 'He or she wants water.')
 })
 
 test('betul / salah / belum / belum pernah / menyakitkan / susah', () => {
@@ -125,7 +112,6 @@ test('betul / salah / belum / belum pernah / menyakitkan / susah', () => {
   assert.equal(buildSentence(['not_yet']).en, 'Not yet.')
   assert.equal(buildSentence(['never']).bm, 'Belum pernah.')
   assert.equal(buildSentence(['painful']).en, 'I find it painful.')
-  assert.equal(buildSentence(['dia', 'difficult']).en, 'He or she finds it difficult.')
   assert.equal(buildSentence(['breathe', 'difficult']).en, 'I have difficulty breathing.') // not said twice
 })
 
@@ -140,4 +126,15 @@ test('hello comes first in the sentence', () => {
   assert.equal(buildSentence(['hello']).en, 'Hello.')
   assert.equal(buildSentence(['saya', 'ada', 'appointment', 'hello']).en, 'Hello. I have an appointment.')
   assert.equal(buildSentence(['hello', 'saya', 'ada', 'appointment']).bm, 'Helo. Saya ada temu janji.')
+})
+
+test('new symptoms, body parts and emergencies make sentences', () => {
+  assert.equal(buildSentence(['saya', 'diarrhea']).en, 'I have diarrhoea.')
+  assert.equal(buildSentence(['saya', 'rash', 'arm']).en.includes('rash'), true)
+  assert.equal(buildSentence(['saya', 'pain', 'throat']).en, 'I have pain in my throat.')
+  assert.equal(buildSentence(['saya', 'bleeding', 'last_night']).en, 'I have been bleeding since last night.')
+  assert.equal(buildSentence(['saya', 'faint']).en, 'I feel faint.')
+  assert.equal(buildSentence(['saya', 'tired']).bm, 'Saya letih.')
+  assert.equal(buildSentence(['accident']).en, 'There has been an accident!')
+  assert.equal(buildSentence(['eye']).en, 'It hurts in my eye.')
 })

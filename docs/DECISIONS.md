@@ -18,7 +18,7 @@ Short record of project decisions, newest first. Add a line when you and your pa
   after a headshake exists (`HEADSHAKE_MEANS_NO` in `recognizer.js`) but stays off until a BIM teacher or Deaf signer
   confirms a headshake is used like that. A wrong "no" would be a risky mistake. The head and face numbers are still
   used by the model to tell signs apart.
-- **59 signs, not 37 (and not the 20 in the proposal):** BIM signs the person by pointing, so `saya` (I), `awak` (you) and `dia`
+- **71 signs, not 37 (and not the 20 in the proposal):** BIM signs the person by pointing, so `saya` (I), `awak` (you) and `dia`
   (he or she) are real signs (a "subject" group). They change who the sentence is about: "dia" + "fever" = "He or she has a fever"
   (a parent or carer speaking for someone else). Help desk words were added so common help desk sentences work:
   `appointment`, `register`, `pharmacy`, `wait`, `where`, and the times `afternoon`, `evening`, `tomorrow`
@@ -67,3 +67,11 @@ Short record of project decisions, newest first. Add a line when you and your pa
 - **What:** the face tracker runs on even samples and the arm tracker on odd samples (20 samples per second), each reusing the
   other's last result (50 ms old). `HandCamera.jsx` and `ml/extract_sequences.py` do the same, so training matches the camera.
 - **Needs:** run `extract_sequences.py` and `train.py` again after this change.
+
+## 7 Dec 2026: Vocabulary 59 -> 71 signs
+
+- **Removed:** awak, dia (not needed for the counter demo; saya is kept). The sentence code can still read them.
+- **Added symptoms:** diarrhea (cirit-birit), rash (ruam), bleeding (berdarah), wound (luka), swelling (bengkak), tired (letih), faint (pengsan).
+- **Added body parts:** throat (tekak), eye (mata), ear (telinga), tooth (gigi), neck (leher), arm (lengan).
+- **Added emergency:** accident (kemalangan).
+- **To check:** the exact BIM signs and the Malay/English wording need a BIM teacher check before the final demo.
