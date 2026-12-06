@@ -280,7 +280,9 @@ const lowerFirst = (s) => (/^I[ '’]/.test(s) ? s : s.charAt(0).toLowerCase() +
 
 // ids: the signed word ids in any order. Returns { bm, en } or null if nothing signed.
 export function buildSentence(ids) {
-  const signs = ids.map((id) => SIGNS[id]).filter(Boolean)
+  // BIM says "last night" as TWO signs: semalam + malam. So malam next to semalam is part of "last night",
+  // not "at night" (and the order does not matter).
+  const signs = ids.map((id) => SIGNS[id]).filter(Boolean).filter((sg) => !(sg.id === 'night' && ids.includes('last_night')))
   if (signs.length === 0) return null
   const of = (slot) => signs.filter((s) => s.slot === slot)
 

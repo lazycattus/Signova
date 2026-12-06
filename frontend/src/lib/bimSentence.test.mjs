@@ -128,3 +128,10 @@ test('betul / salah / belum / belum pernah / menyakitkan / susah', () => {
   assert.equal(buildSentence(['dia', 'difficult']).en, 'He or she finds it difficult.')
   assert.equal(buildSentence(['breathe', 'difficult']).en, 'I have difficulty breathing.') // not said twice
 })
+
+test('"last night" is signed semalam + malam: malam next to semalam does not mean "at night"', () => {
+  assert.equal(buildSentence(['saya', 'pain', 'last_night', 'night']).en, 'I have been in pain since last night.')
+  assert.equal(buildSentence(['night', 'last_night', 'saya', 'pain']).en, 'I have been in pain since last night.')
+  assert.equal(buildSentence(['last_night', 'night']).en, 'It started last night.')
+  assert.equal(buildSentence(['saya', 'pain', 'night']).en, 'I am in pain at night.') // malam alone still means night
+})
