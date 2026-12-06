@@ -60,3 +60,10 @@ Short record of project decisions, newest first. Add a line when you and your pa
   PoseLandmarker, lite model), in shoulder widths, so distance from the camera does not matter. Same maths in
   `ml/features.py` and `frontend/src/lib/features.js` (parity test covers it).
 - **Needs:** the camera must show the shoulders. Old trained models do not match (features changed): extract and train again.
+
+## 7 Dec 2026: Face and arm trackers take turns (speed)
+
+- **Why:** measured on a laptop: hand 18 ms, face 14 ms, arms 16 ms = 48 ms per sample, too slow for smooth video.
+- **What:** the face tracker runs on even samples and the arm tracker on odd samples (20 samples per second), each reusing the
+  other's last result (50 ms old). `HandCamera.jsx` and `ml/extract_sequences.py` do the same, so training matches the camera.
+- **Needs:** run `extract_sequences.py` and `train.py` again after this change.

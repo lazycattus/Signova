@@ -208,6 +208,11 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
     const debug = new URLSearchParams(window.location.search).has('debug')
     const cost = { hand: 0, face: 0, pose: 0 } // average milliseconds per call (debug only)
     let lastShown = 0
+    // The face and arm trackers take turns (face on one sample, arms on the next) and each reuses the other's last
+    // result. ml/extract_sequences.py does exactly the same, so the training data matches what the camera sees.
+    let sampleNo = 0
+    let lastFace = null
+    let lastPose = null
     const timed = (name, fn) => {
       const t0 = performance.now()
       const out = fn()
@@ -272,9 +277,10 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
         // Only the frames the model really uses (20 per second) pay for the heavy face + arm trackers. The hands are
         // still tracked and drawn on every frame, so the green dots stay smooth.
         if (recognizer && recognizer.wantsSample(ts)) {
-          const faceResult = timed('face', () => faceRef.current?.detectForVideo(video, ts))
-          const poseResult = timed('pose', () => poseRef.current?.detectForVideo(video, ts))
-          const features = frameFeatures(slotHands(result), readFace(faceResult), video.videoWidth / video.videoHeight, readPose(poseResult))
+          if (sampleNo % 2 === 0) lastFace = readFace(timed('face', () => faceRef.current?.detectForVideo(video, ts)))
+          else lastPose = readPose(timed('pose', () => poseRef.current?.detectForVideo(video, ts)))
+          sampleNo++
+          const features = frameFeatures(slotHands(result), lastFace, video.videoWidth / video.videoHeight, lastPose)
           recognizer.push(features, result.landmarks.length > 0, ts)
         }
       }

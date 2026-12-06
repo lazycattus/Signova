@@ -105,6 +105,7 @@ def process_video(path, hands, face, pose, show=False):
     cap = cv2.VideoCapture(path)
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     frames, n, next_t, last_ms = [], 0, 0.0, -1
+    sample_no, last_face, last_pose = 0, None, None  # face and arms take turns (same as the browser)
     while True:
         ok, frame = cap.read()
         if not ok:
@@ -122,9 +123,14 @@ def process_video(path, hands, face, pose, show=False):
         ms = max(int(t * 1000), last_ms + 1)  # MediaPipe needs strictly rising times
         last_ms = ms
         hand_result = hands.detect_for_video(image, ms)
-        face_result = face.detect_for_video(image, ms)
-        pose_result = pose.detect_for_video(image, ms)
-        frames.append(frame_features(slot_hands(hand_result), read_face(face_result), w / h, read_pose(pose_result)))
+        # The browser runs the face tracker on one sample and the arm tracker on the next (it is too slow to do both
+        # every time), and reuses the other's last result. Doing the same here keeps training and camera identical.
+        if sample_no % 2 == 0:
+            last_face = read_face(face.detect_for_video(image, ms))
+        else:
+            last_pose = read_pose(pose.detect_for_video(image, ms))
+        sample_no += 1
+        frames.append(frame_features(slot_hands(hand_result), last_face, w / h, last_pose))
         if show:
             cv2.imshow("extract (Q to stop)", frame)
             if cv2.waitKey(1) & 0xFF == ord("q"):
