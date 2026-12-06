@@ -132,6 +132,12 @@ export class SignRecognizer {
     this.shown = ''
   }
 
+  // true when push() would take this frame as a sample (20 per second): lets the camera skip the heavy
+  // face/arm trackers on the frames that would be thrown away anyway.
+  wantsSample(now) {
+    return now - this.lastSampleAt >= 1000 / FPS - 2
+  }
+
   // features: the numbers of this frame, hasHands: is at least one hand visible, now: ms
   push(features, hasHands, now) {
     if (now - this.lastSampleAt < 1000 / FPS - 2) return // keep FPS samples per second

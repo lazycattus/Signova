@@ -99,6 +99,7 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
   const [error, setError] = useState(null) // { key } or { detail }
   const [ready, setReady] = useState(false) // hand detector loaded
   const [modelState, setModelState] = useState('loading') // sign model: loading | ready | none
+  const [timing, setTiming] = useState('') // debug only: how long each tracker takes
   const [caption, setCaption] = useState(null) // { guess, confidence, accepted } shown on the picture
 
   // keep latest callbacks without restarting the camera loop
@@ -204,6 +205,15 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
     let stream
     let rafId
     let lastVideoTime = -1
+    const debug = new URLSearchParams(window.location.search).has('debug')
+    const cost = { hand: 0, face: 0, pose: 0 } // average milliseconds per call (debug only)
+    let lastShown = 0
+    const timed = (name, fn) => {
+      const t0 = performance.now()
+      const out = fn()
+      cost[name] = cost[name] ? cost[name] * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0
+      return out
+    }
 
     async function start() {
       try {
@@ -226,6 +236,8 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
       }
     }
 
+    const ts0 = () => performance.now()
+
     function loop() {
       const handLandmarker = landmarkerRef.current
       if (cancelled || !handLandmarker) return
@@ -233,7 +245,7 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
       if (video.currentTime !== lastVideoTime) {
         lastVideoTime = video.currentTime
         const ts = performance.now()
-        const result = handLandmarker.detectForVideo(video, ts)
+        const result = timed('hand', () => handLandmarker.detectForVideo(video, ts))
 
         canvas.width = video.videoWidth
         canvas.height = video.videoHeight
@@ -257,12 +269,18 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
 
         // the sign model reads every frame, also the ones without hands (the pause ends a sign)
         const recognizer = recognizerRef.current
-        if (recognizer) {
-          const faceResult = faceRef.current?.detectForVideo(video, ts)
-          const poseResult = poseRef.current?.detectForVideo(video, ts)
+        // Only the frames the model really uses (20 per second) pay for the heavy face + arm trackers. The hands are
+        // still tracked and drawn on every frame, so the green dots stay smooth.
+        if (recognizer && recognizer.wantsSample(ts)) {
+          const faceResult = timed('face', () => faceRef.current?.detectForVideo(video, ts))
+          const poseResult = timed('pose', () => poseRef.current?.detectForVideo(video, ts))
           const features = frameFeatures(slotHands(result), readFace(faceResult), video.videoWidth / video.videoHeight, readPose(poseResult))
           recognizer.push(features, result.landmarks.length > 0, ts)
         }
+      }
+      if (debug && ts0() - lastShown > 1000) {
+        lastShown = ts0()
+        setTiming(`hand ${cost.hand.toFixed(0)} ms · face ${cost.face.toFixed(0)} ms · arms ${cost.pose.toFixed(0)} ms`)
       }
       rafId = requestAnimationFrame(loop)
     }
@@ -299,6 +317,9 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
           <div className="absolute bottom-2 left-2 rounded-md bg-slate-900/80 px-2 py-1 text-xs font-medium text-amber-300">
             {t.noModel}
           </div>
+        )}
+        {timing && enabled && (
+          <div className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 font-mono text-[11px] text-lime-300">{timing}</div>
         )}
         {recognize && enabled && caption?.top && (
           <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/70 px-2 py-1 font-mono text-xs text-lime-300">
