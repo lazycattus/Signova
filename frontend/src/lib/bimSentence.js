@@ -26,7 +26,8 @@ const RAW = {
   ],
   question: [['what', 'apa', 'what'], ['when', 'bila', 'when'], ['where', 'di mana', 'where']],
   reply: [['yes', 'ya', 'yes'], ['no', 'tidak', 'no'], ['repeat', 'ulang', 'repeat'], ['thank_you', 'terima kasih', 'thank you'],
-    ['correct', 'betul', 'correct'], ['wrong', 'salah', 'wrong'], ['not_yet', 'belum', 'not yet'], ['never', 'belum pernah', 'never']],
+    ['correct', 'betul', 'correct'], ['wrong', 'salah', 'wrong'], ['not_yet', 'belum', 'not yet'], ['never', 'belum pernah', 'never'],
+    ['hello', 'helo', 'hello']],
   emergency: [['emergency', 'kecemasan', 'emergency'], ['help', 'tolong', 'help'], ['ambulance', 'ambulans', 'ambulance'], ['stop', 'berhenti', 'stop']],
   subject: [['saya', 'saya', 'I'], ['awak', 'awak', 'you'], ['dia', 'dia', 'he or she']], // BIM points to the person
   link: [['ada', 'ada', 'have'], ['mahu', 'mahu', 'want'], ['perlu', 'perlu', 'need'], ['sejak', 'sejak', 'since']], // BIM signs these word by word
@@ -87,7 +88,7 @@ const NEED = {
 
 const REPLY = {
   yes: ['Ya.', 'Yes.'], no: ['Tidak.', 'No.'], repeat: ['Sila ulang.', 'Please repeat.'], thank_you: ['Terima kasih.', 'Thank you.'],
-  correct: ['Betul.', 'That is correct.'], wrong: ['Salah.', 'That is wrong.'], not_yet: ['Belum.', 'Not yet.'], never: ['Belum pernah.', 'Never.'],
+  correct: ['Betul.', 'That is correct.'], wrong: ['Salah.', 'That is wrong.'], not_yet: ['Belum.', 'Not yet.'], never: ['Belum pernah.', 'Never.'], hello: ['Helo.', 'Hello.'],
 }
 
 const EMERGENCY = {
@@ -410,6 +411,7 @@ export function buildSentence(ids) {
 
   for (const r of of('reply')) {
     if (r.id === 'yes' || r.id === 'no') continue // handled above
+    if (r.id === 'hello') { bm.unshift(REPLY.hello[0]); en.unshift(REPLY.hello[1]); continue } // a greeting comes first
     bm.push(REPLY[r.id][0])
     en.push(REPLY[r.id][1])
   }

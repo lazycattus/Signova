@@ -18,7 +18,7 @@ Short record of project decisions, newest first. Add a line when you and your pa
   after a headshake exists (`HEADSHAKE_MEANS_NO` in `recognizer.js`) but stays off until a BIM teacher or Deaf signer
   confirms a headshake is used like that. A wrong "no" would be a risky mistake. The head and face numbers are still
   used by the model to tell signs apart.
-- **58 signs, not 37 (and not the 20 in the proposal):** BIM signs the person by pointing, so `saya` (I), `awak` (you) and `dia`
+- **59 signs, not 37 (and not the 20 in the proposal):** BIM signs the person by pointing, so `saya` (I), `awak` (you) and `dia`
   (he or she) are real signs (a "subject" group). They change who the sentence is about: "dia" + "fever" = "He or she has a fever"
   (a parent or carer speaking for someone else). Help desk words were added so common help desk sentences work:
   `appointment`, `register`, `pharmacy`, `wait`, `where`, and the times `afternoon`, `evening`, `tomorrow`

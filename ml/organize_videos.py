@@ -55,6 +55,7 @@ ALIASES = {
     "ada": "ada", "mahu": "mahu", "perlu": "perlu", "sejak": "sejak",
     # extra replies and symptom words
     "betul": "correct", "salah": "wrong", "sa;ah": "wrong",  # "sa;ah" = typo in a file name
+    "hello": "hello", "helo": "hello", "hai": "hello",
     "belum": "not_yet", "belum pernah": "never",
     "menyakitkan": "painful", "susah": "difficult",
 }
