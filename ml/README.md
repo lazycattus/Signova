@@ -21,7 +21,7 @@ Keys (click the camera window first):
 | R | auto-record on/off (about 5 samples per second) |
 | Q or ESC | quit |
 
-- Goal: 100 samples per sign per participant, 58 signs (5,800 rows per person).
+- Goal: 100 samples per sign per participant, 59 signs (5,900 rows per person).
   The full list, grouped by sentence slot, is `SIGNS_BY_SLOT` at the top of `collect_data.py`.
   Tip: do one group at a time (e.g. all symptoms first). Auto-record (R) takes about 20 seconds per sign.
 - Vary hand position, distance, speed and lighting a little between samples.
@@ -150,3 +150,13 @@ No model files yet? The camera still works and says "Sign model not trained yet"
 
 `features.py` (Python) and `frontend/src/lib/features.js` must stay identical. After a change, run
 `python make_fixture.py` then `cd ../frontend && npm run test:features`.
+
+### Record your own clips with the webcam (best way to get good results)
+```
+py -3.10 record_clips.py pain help doctor      # these words
+py -3.10 record_clips.py --core                # the main words, one after another
+py -3.10 record_clips.py idle --count 5        # hands up but NOT signing
+```
+SPACE = record / stop, D = delete the last clip, N = next word, Q = quit. Clips go to `videos/<word>/me1.mp4`...
+Then `py -3.10 extract_sequences.py --participant P01` and `py -3.10 train.py --per-clip 150`.
+Keep your shoulders and elbows in the picture.

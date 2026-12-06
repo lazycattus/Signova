@@ -6,7 +6,7 @@ import { buildSentence, SIGNS } from './bimSentence.js'
 const ids = Object.keys(SIGNS)
 const isSentence = (s) => typeof s === 'string' && s.length > 3 && /[.?!]$/.test(s) && /^[A-Z]/.test(s)
 
-test('there are 58 signs', () => assert.equal(ids.length, 58))
+test('there are 59 signs', () => assert.equal(ids.length, 59))
 
 test('every sign alone gives a sentence in English and Malay', () => {
   for (const id of ids) {
@@ -127,4 +127,17 @@ test('betul / salah / belum / belum pernah / menyakitkan / susah', () => {
   assert.equal(buildSentence(['painful']).en, 'I find it painful.')
   assert.equal(buildSentence(['dia', 'difficult']).en, 'He or she finds it difficult.')
   assert.equal(buildSentence(['breathe', 'difficult']).en, 'I have difficulty breathing.') // not said twice
+})
+
+test('"last night" is signed semalam + malam: malam next to semalam does not mean "at night"', () => {
+  assert.equal(buildSentence(['saya', 'pain', 'last_night', 'night']).en, 'I have been in pain since last night.')
+  assert.equal(buildSentence(['night', 'last_night', 'saya', 'pain']).en, 'I have been in pain since last night.')
+  assert.equal(buildSentence(['last_night', 'night']).en, 'It started last night.')
+  assert.equal(buildSentence(['saya', 'pain', 'night']).en, 'I am in pain at night.') // malam alone still means night
+})
+
+test('hello comes first in the sentence', () => {
+  assert.equal(buildSentence(['hello']).en, 'Hello.')
+  assert.equal(buildSentence(['saya', 'ada', 'appointment', 'hello']).en, 'Hello. I have an appointment.')
+  assert.equal(buildSentence(['hello', 'saya', 'ada', 'appointment']).bm, 'Helo. Saya ada temu janji.')
 })

@@ -296,7 +296,7 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
           className="absolute inset-0 h-full w-full -scale-x-100 object-cover"
         />
         {recognize && enabled && modelState === 'none' && (
-          <div className="absolute left-2 top-2 rounded-md bg-slate-900/80 px-2 py-1 text-xs font-medium text-amber-300">
+          <div className="absolute bottom-2 left-2 rounded-md bg-slate-900/80 px-2 py-1 text-xs font-medium text-amber-300">
             {t.noModel}
           </div>
         )}

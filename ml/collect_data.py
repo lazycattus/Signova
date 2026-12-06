@@ -31,7 +31,7 @@ import mediapipe as mp
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
-# The 58 help desk BIM signs (the 37 from the SRS v2 + saya/awak/dia + help desk words + the link words ada/mahu/perlu/sejak), grouped by the slot each one fills
+# The 59 help desk BIM signs (the 37 from the SRS v2 + saya/awak/dia + help desk words + the link words ada/mahu/perlu/sejak), grouped by the slot each one fills
 # in the sentence builder. Names must match the video folder names too.
 SIGNS_BY_SLOT = {
     "symptom": ["pain", "dizzy", "breathe", "headache", "fever", "allergy", "hungry",
@@ -41,14 +41,14 @@ SIGNS_BY_SLOT = {
     "intensity": ["a_little", "very"],
     "need": ["doctor", "nurse", "medicine", "water", "toilet"],
     "question": ["what", "when", "where"],
-    "reply": ["yes", "no", "repeat", "thank_you", "correct", "wrong", "not_yet", "never"],
+    "reply": ["yes", "no", "repeat", "thank_you", "correct", "wrong", "not_yet", "never", "hello"],
     "emergency": ["emergency", "help", "ambulance", "stop"],
     "subject": ["saya", "awak", "dia"],  # I, you, he/she (BIM signs these by pointing)
     "service": ["appointment", "register", "pharmacy", "wait"],  # help desk
     "link": ["ada", "mahu", "perlu", "sejak"],  # have, want, need, since (BIM signs these word by word)
 }
 SIGNS = [sign for group in SIGNS_BY_SLOT.values() for sign in group]
-assert len(SIGNS) == 58 and len(set(SIGNS)) == 58, "expected 58 different signs"
+assert len(SIGNS) == 59 and len(set(SIGNS)) == 59, "expected 58 different signs"
 
 POINTS_PER_HAND = 21
 NUMBERS_PER_HAND = POINTS_PER_HAND * 3  # 63
