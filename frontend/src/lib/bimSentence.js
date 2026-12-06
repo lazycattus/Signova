@@ -1,4 +1,4 @@
-// The healthcare help desk BIM signs (52: the 37 of SRS v2 + saya/awak/dia + help desk words + link words) and a simple sentence builder.
+// The healthcare help desk BIM signs (40: the 37 of SRS v2 + saya + help desk words + link words) and a simple sentence builder.
 // ids and slots match SIGNS_BY_SLOT in ml/collect_data.py, so the classifier output
 // (a sign id) can be passed straight into buildSentence() later.
 
@@ -7,31 +7,29 @@ const RAW = {
   symptom: [
     ['pain', 'sakit', 'pain'], ['dizzy', 'pening', 'dizzy'], ['breathe', 'bernafas', 'breathe'],
     ['headache', 'sakit kepala', 'headache'], ['fever', 'demam', 'fever'], ['allergy', 'alahan', 'allergy'],
-    ['hungry', 'lapar', 'hungry'], ['vomit', 'muntah', 'vomit'], ['cough', 'batuk', 'cough'], ['cold', 'selesema', 'cold'],
-    ['painful', 'menyakitkan', 'painful'], ['difficult', 'susah', 'difficult'],
+    ['vomit', 'muntah', 'vomit'], ['cough', 'batuk', 'cough'], ['cold', 'selesema', 'cold'],
   ],
   body: [
-    ['head', 'kepala', 'head'], ['chest', 'dada', 'chest'], ['stomach', 'perut', 'stomach'],
-    ['back', 'belakang', 'back'], ['leg', 'kaki', 'leg'], ['hand', 'tangan', 'hand'],
+    ['head', 'kepala', 'head'], ['chest', 'dada', 'chest'],
   ],
   time: [
     ['today', 'hari ini', 'today'], ['last_night', 'semalam', 'last night'],
     ['morning', 'pagi', 'morning'], ['night', 'malam', 'night'],
-    ['afternoon', 'tengah hari', 'afternoon'], ['evening', 'petang', 'evening'], ['tomorrow', 'esok', 'tomorrow'],
+    ['evening', 'petang', 'evening'], ['tomorrow', 'esok', 'tomorrow'],
   ],
   intensity: [['a_little', 'sedikit', 'a little'], ['very', 'sangat', 'very']],
   need: [
     ['doctor', 'doktor', 'doctor'], ['nurse', 'jururawat', 'nurse'], ['medicine', 'ubat', 'medicine'],
     ['water', 'air', 'water'], ['toilet', 'tandas', 'toilet'],
   ],
-  question: [['what', 'apa', 'what'], ['when', 'bila', 'when'], ['where', 'di mana', 'where']],
+  question: [], // what / when / where were removed from the vocabulary; the code below still understands them
   reply: [['yes', 'ya', 'yes'], ['no', 'tidak', 'no'], ['repeat', 'ulang', 'repeat'], ['thank_you', 'terima kasih', 'thank you'],
-    ['correct', 'betul', 'correct'], ['wrong', 'salah', 'wrong'], ['not_yet', 'belum', 'not yet'], ['never', 'belum pernah', 'never'],
+    ['correct', 'betul', 'correct'], ['not_yet', 'belum', 'not yet'],
     ['hello', 'helo', 'hello']],
-  emergency: [['emergency', 'kecemasan', 'emergency'], ['help', 'tolong', 'help'], ['ambulance', 'ambulans', 'ambulance'], ['stop', 'berhenti', 'stop']],
-  subject: [['saya', 'saya', 'I'], ['awak', 'awak', 'you'], ['dia', 'dia', 'he or she']], // BIM points to the person
+  emergency: [['emergency', 'kecemasan', 'emergency'], ['help', 'tolong', 'help']],
+  subject: [['saya', 'saya', 'I']], // BIM points to the person (awak and dia were removed from the vocabulary; the code below still understands them)
   link: [['ada', 'ada', 'have'], ['mahu', 'mahu', 'want'], ['perlu', 'perlu', 'need'], ['sejak', 'sejak', 'since']], // BIM signs these word by word
-  service: [['appointment', 'temu janji', 'appointment'], ['register', 'daftar', 'register'], ['pharmacy', 'farmasi', 'pharmacy'], ['wait', 'tunggu', 'wait']], // help desk
+  service: [['appointment', 'temu janji', 'appointment'], ['wait', 'tunggu', 'wait']], // help desk
 }
 
 export const SIGNS = {}
@@ -63,7 +61,6 @@ const SYMPTOM = {
   headache: { bm: 'sakit kepala', en: 'have a headache', nbm: 'tidak sakit kepala', nen: 'do not have a headache' },
   fever: { bm: 'demam', en: 'have a fever', nbm: 'tidak demam', nen: 'do not have a fever' },
   allergy: { bm: 'ada alahan', en: 'have an allergy', nbm: 'tiada alahan', nen: 'have no allergy' },
-  hungry: { bm: 'lapar', en: 'am hungry', nbm: 'tidak lapar', nen: 'am not hungry' },
   vomit: { bm: 'muntah', en: 'am vomiting', nbm: 'tidak muntah', nen: 'am not vomiting' },
   cough: { bm: 'batuk', en: 'have a cough', nbm: 'tidak batuk', nen: 'do not have a cough' },
   cold: { bm: 'selesema', en: 'have a cold', nbm: 'tidak selesema', nen: 'do not have a cold' },
@@ -93,7 +90,7 @@ const REPLY = {
 
 const EMERGENCY = {
   emergency: ['Kecemasan!', 'Emergency!'], help: ['Tolong saya!', 'Help me!'],
-  ambulance: ['Panggil ambulans!', 'Call an ambulance!'], stop: ['Berhenti.', 'Stop.'],
+  stop: ['Berhenti.', 'Stop.'],
 }
 
 // Who the sentence is about. Saya is the default (and is not repeated if signed).

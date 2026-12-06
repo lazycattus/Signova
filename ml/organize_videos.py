@@ -28,13 +28,13 @@ PICTURE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 # Malay file name (lowercase) -> our sign id.
 ALIASES = {
     # who
-    "saya": "saya", "awak": "awak", "dia": "dia",
+    "saya": "saya",
     # symptoms
     "sakit": "pain", "pening": "dizzy", "nafas": "breathe", "bernafas": "breathe",
-    "sakit kepala": "headache", "demam": "fever", "alahan": "allergy", "lapar": "hungry",
+    "sakit kepala": "headache", "demam": "fever", "alahan": "allergy",
     "muntah": "vomit", "batuk": "cough", "selesema": "cold",
     # body
-    "kepala": "head", "dada": "chest", "perut": "stomach", "belakang": "back", "kaki": "leg", "tangan": "hand",
+    "kepala": "head", "dada": "chest", "belakang": "back", "kaki": "leg", "tangan": "hand",
     # time
     "hari ini": "today", "semalam": "last_night", "pagi": "morning", "malam": "night",
     "tengah hari": "afternoon", "petang": "evening", "esok": "tomorrow",
@@ -47,7 +47,7 @@ ALIASES = {
     # replies
     "ya": "yes", "tidak": "no", "ulang": "repeat", "terima kasih": "thank_you",
     # emergency
-    "kecemasan": "emergency", "tolong": "help", "ambulans": "ambulance", "berhenti": "stop",
+    "kecemasan": "emergency", "tolong": "help", "berhenti": "stop",
     # help desk
     "temujanji": "appointment", "temu janji": "appointment", "daftar": "register", "mendaftar": "register",
     "farmasi": "pharmacy", "tunggu": "wait", "menunggu": "wait",

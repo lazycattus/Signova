@@ -18,7 +18,7 @@ Short record of project decisions, newest first. Add a line when you and your pa
   after a headshake exists (`HEADSHAKE_MEANS_NO` in `recognizer.js`) but stays off until a BIM teacher or Deaf signer
   confirms a headshake is used like that. A wrong "no" would be a risky mistake. The head and face numbers are still
   used by the model to tell signs apart.
-- **59 signs, not 37 (and not the 20 in the proposal):** BIM signs the person by pointing, so `saya` (I), `awak` (you) and `dia`
+- **40 signs, not 37 (and not the 20 in the proposal):** BIM signs the person by pointing, so `saya` (I), `awak` (you) and `dia`
   (he or she) are real signs (a "subject" group). They change who the sentence is about: "dia" + "fever" = "He or she has a fever"
   (a parent or carer speaking for someone else). Help desk words were added so common help desk sentences work:
   `appointment`, `register`, `pharmacy`, `wait`, `where`, and the times `afternoon`, `evening`, `tomorrow`
@@ -60,3 +60,18 @@ Short record of project decisions, newest first. Add a line when you and your pa
   PoseLandmarker, lite model), in shoulder widths, so distance from the camera does not matter. Same maths in
   `ml/features.py` and `frontend/src/lib/features.js` (parity test covers it).
 - **Needs:** the camera must show the shoulders. Old trained models do not match (features changed): extract and train again.
+
+## 7 Dec 2026: Face and arm trackers take turns (speed)
+
+- **Why:** measured on a laptop: hand 18 ms, face 14 ms, arms 16 ms = 48 ms per sample, too slow for smooth video.
+- **What:** the face tracker runs on even samples and the arm tracker on odd samples (20 samples per second), each reusing the
+  other's last result (50 ms old). `HandCamera.jsx` and `ml/extract_sequences.py` do the same, so training matches the camera.
+- **Needs:** run `extract_sequences.py` and `train.py` again after this change.
+
+## 7 Dec 2026: Vocabulary 59 -> 40 signs
+
+- **Removed:** awak, dia (not needed for the counter demo; saya is kept). The sentence code can still read them.
+- **Not added:** sore throat (sakit tekak) has no BIM sign, so it was dropped.
+- **Also removed:** stomach, ambulance, hungry, painful, difficult, afternoon, never, wrong, stop, register, pharmacy, leg, hand, when, what, where, back.
+- **Not recorded on purpose:** emergency (stays in the vocabulary; the model learns only the signs that have clips).
+- **To check:** the exact BIM signs and the Malay/English wording need a BIM teacher check before the final demo.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import HandCamera from '../components/HandCamera'
 import { speak } from '../lib/speak'
 import { useCameras } from '../lib/cameras'
@@ -15,7 +15,7 @@ export const order = 10
 // Header bar is part of this page. The hospital footer + emergency bar belong in Layout.jsx.
 
 // Words the patient can tap while the classifier is not ready.
-const SHORTCUTS = ['head', 'chest', 'stomach', 'back', 'hand', 'leg', 'repeat']
+const SHORTCUTS = ['head', 'chest', 'repeat']
 
 // Demo scripts: pressing "Sign next word" adds these one by one.
 const DEMOS = [
@@ -44,7 +44,7 @@ const TEXT = {
     shortcuts: 'Quick sign shortcuts • tap to add sign', mock: 'Prototype mock tap', demo: 'Demo', next: 'Sign next word',
     nurseSays: 'Nurse says', signsIn: 'Signs in this message', clip: 'sign clip',
     patientSigned: 'Patient signed • spoken to nurse', waiting: 'Waiting for the patient’s answer…',
-    staffType: 'Staff: speak or type', placeholder: 'Type here', sendBtn: 'Send',
+    staffType: 'Staff: speak or type', recommended: 'Recommended reply', recommendedHint: 'Tap to send to the patient', notUnderstood: 'Could not understand', tryAgain: 'Try again', attempts: (n) => `Failed attempts: ${n} of 3`, aacTitle: 'Signing is not working', aacText: 'Three tries did not work. Use the picture board (AAC) to talk instead.', aacOpen: 'Open AAC board', aacKeep: 'Keep signing', noMore: 'End of the usual conversation', placeholder: 'Type here', sendBtn: 'Send',
     aiActive: 'BIM AI Active', bimMode: 'BIM Mode', soon: 'Not built yet', mic: 'Microphone voice input',
     micSoon: 'Voice input not built yet', speechLang: 'Speech language', camera: 'Camera',
     camOff: 'Turn camera off', camOn: 'Turn camera on', cameraOff: 'Camera is off • you can still tap the shortcuts',
@@ -61,7 +61,7 @@ const TEXT = {
     shortcuts: 'Pintasan isyarat pantas • tekan untuk tambah', mock: 'Sentuhan prototaip', demo: 'Demo', next: 'Isyarat perkataan seterusnya',
     nurseSays: 'Jururawat berkata', signsIn: 'Isyarat dalam mesej ini', clip: 'klip isyarat',
     patientSigned: 'Pesakit berisyarat • dibacakan kepada jururawat', waiting: 'Menunggu jawapan pesakit…',
-    staffType: 'Kakitangan: cakap atau taip', placeholder: 'Taip di sini', sendBtn: 'Hantar',
+    staffType: 'Kakitangan: cakap atau taip', recommended: 'Jawapan disyorkan', recommendedHint: 'Tekan untuk hantar kepada pesakit', notUnderstood: 'Tidak faham', tryAgain: 'Cuba lagi', attempts: (n) => `Percubaan gagal: ${n} daripada 3`, aacTitle: 'Isyarat tidak berjaya', aacText: 'Tiga percubaan tidak berjaya. Guna papan gambar (AAC) untuk berkomunikasi.', aacOpen: 'Buka papan AAC', aacKeep: 'Teruskan berisyarat', noMore: 'Tamat perbualan biasa', placeholder: 'Taip di sini', sendBtn: 'Hantar',
     aiActive: 'AI BIM Aktif', bimMode: 'Mod BIM', soon: 'Belum dibina', mic: 'Input suara mikrofon',
     micSoon: 'Input suara belum dibina', speechLang: 'Bahasa pertuturan', camera: 'Kamera',
     camOff: 'Matikan kamera', camOn: 'Hidupkan kamera', cameraOff: 'Kamera dimatikan • anda masih boleh guna pintasan',
@@ -191,6 +191,9 @@ export default function RecognitionPage() {
 
   // The sentence is only made when the patient says she is finished (a sentence needs ALL the signed words).
   const [finished, setFinished] = useState(false)
+  const navigate = useNavigate()
+  const [fails, setFails] = useState(0) // failed attempts on the current question; 3 = go to the AAC board
+  const [aacOffer, setAacOffer] = useState(false)
   const sentence = useMemo(() => (finished ? buildSentence(words) : null), [words, finished])
 
   // The camera only reports frames when a hand is visible, so treat "no frame for a moment" as hands lowered.
@@ -205,7 +208,31 @@ export default function RecognitionPage() {
     return () => clearInterval(t)
   }, [])
 
+  // Automatic failure: hands are signing but NO word is picked up for MISS_MS. Each miss = one failed attempt (3 = AAC board).
+  // The clock restarts when a word is picked up, when the hands go down, and after each miss.
+  const MISS_MS = 6000
+  const missFrom = useRef(0) // when the current "signing without a result" stretch started (0 = not signing)
+  useEffect(() => {
+    const tick = setInterval(() => {
+      if (!cameraOn || aacOffer || finished) { missFrom.current = 0; return }
+      if (handCount === 0) { missFrom.current = 0; return }
+      const now = Date.now()
+      if (!missFrom.current) { missFrom.current = now; return }
+      if (now - missFrom.current > MISS_MS) {
+        missFrom.current = now
+        setFails((n) => {
+          const next = n + 1
+          if (next >= 3) setAacOffer(true)
+          return next
+        })
+      }
+    }, 500)
+    return () => clearInterval(tick)
+  }, [handCount, cameraOn, aacOffer, finished])
+
   const addWord = useCallback((id) => {
+    missFrom.current = Date.now() // a word was picked up: restart the clock
+    setFails(0) // and the run of failures is broken
     setFinished(false) // a new word means the sentence is not finished any more
     setWords((w) => (w.includes(id) ? w : [...w, id]))
   }, [])
@@ -224,12 +251,34 @@ export default function RecognitionPage() {
     setDemoStep(demoStep + 1)
   }
 
+  // A failed attempt = the patient taps "Try again" or the nurse taps "Could not understand".
+  // After 3 failed attempts the page offers the AAC board (the picture board).
+  function failAttempt() {
+    setFinished(false)
+    setWords([])
+    setDemoStep(0)
+    setFails((n) => {
+      const next = n + 1
+      if (next >= 3) setAacOffer(true)
+      return next
+    })
+  }
+
+  // The recommended reply = the next line of the counter conversation. The nurse sends it with one tap (nothing is sent by itself).
+  const nowAt = NURSE_PHRASES.indexOf(nurseMsg)
+  const recommended = nowAt >= 0 ? NURSE_PHRASES[nowAt + 1] : NURSE_PHRASES[0]
+
+  function sendNurseLine(p) {
+    setNurseMsg(p)
+    setFails(0)
+    setAacOffer(false)
+  }
+
   function sendToNurse() {
     if (!sentence) return
     speak(isMs ? sentence.bm : sentence.en, speakLang)
     setLastReply(sentence)
-    const at = NURSE_PHRASES.indexOf(nurseMsg) // go on to the next line of the counter conversation
-    if (at >= 0 && at + 1 < NURSE_PHRASES.length) setNurseMsg(NURSE_PHRASES[at + 1])
+    setFails(0)
     setFinished(false)
     setWords([])
     setDemoStep(0)
@@ -239,7 +288,7 @@ export default function RecognitionPage() {
     e.preventDefault()
     const text = typed.trim()
     if (!text) return
-    setNurseMsg({ en: text, bm: '', signs: [] })
+    sendNurseLine({ en: text, bm: '', signs: [] })
     setTyped('')
   }
 
@@ -379,7 +428,7 @@ export default function RecognitionPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[auto_auto_1fr]">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[auto_auto_auto_1fr]">
               <button
                 type="button"
                 onClick={() => { setFinished(false); setWords((w) => w.slice(0, -1)) }}
@@ -387,6 +436,14 @@ export default function RecognitionPage() {
                 className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:opacity-40"
               >
                 {t.del}
+              </button>
+              <button
+                type="button"
+                onClick={failAttempt}
+                disabled={words.length === 0}
+                className="rounded-xl border border-amber-400 px-4 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-50 active:scale-95 disabled:opacity-40"
+              >
+                {t.tryAgain}
               </button>
               <button
                 type="button"
@@ -444,6 +501,29 @@ export default function RecognitionPage() {
           </div>
 
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            {recommended ? (
+              <button
+                type="button"
+                onClick={() => sendNurseLine(recommended)}
+                className="w-full rounded-xl border-2 border-teal-700 bg-teal-50 px-4 py-3 text-left transition hover:bg-teal-100 active:scale-[0.99]"
+              >
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-teal-700">{t.recommended} • {t.recommendedHint}</span>
+                <span className="block text-base font-extrabold text-slate-900">{main(recommended)}</span>
+                <span className="block text-xs font-medium text-slate-500">{second(recommended)}</span>
+              </button>
+            ) : (
+              <p className="text-xs font-medium text-slate-400">{t.noMore}</p>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={failAttempt}
+                className="rounded-lg border border-amber-400 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-50"
+              >
+                {t.notUnderstood}
+              </button>
+              <span className={`text-xs font-semibold ${fails ? 'text-amber-700' : 'text-slate-400'}`}>{t.attempts(fails)}</span>
+            </div>
             <form onSubmit={sendNurseText} className="flex items-center gap-2">
               <button
                 type="button"
@@ -475,7 +555,7 @@ export default function RecognitionPage() {
                   <button
                     key={p.en}
                     type="button"
-                    onClick={() => setNurseMsg(p)}
+                    onClick={() => sendNurseLine(p)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                       nurseMsg === p ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
@@ -536,6 +616,23 @@ export default function RecognitionPage() {
           </details>
         </section>
       </div>
+
+      {aacOffer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+            <h3 className="text-xl font-extrabold text-slate-900">{t.aacTitle}</h3>
+            <p className="text-sm font-medium text-slate-600">{t.aacText}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => navigate('/aac')} className="flex-1 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800">
+                {t.aacOpen}
+              </button>
+              <button type="button" onClick={() => { setAacOffer(false); setFails(0) }} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                {t.aacKeep}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

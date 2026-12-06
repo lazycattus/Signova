@@ -21,7 +21,7 @@ Keys (click the camera window first):
 | R | auto-record on/off (about 5 samples per second) |
 | Q or ESC | quit |
 
-- Goal: 100 samples per sign per participant, 59 signs (5,900 rows per person).
+- Goal: 100 samples per sign per participant, 40 signs (4,000 rows per person).
   The full list, grouped by sentence slot, is `SIGNS_BY_SLOT` at the top of `collect_data.py`.
   Tip: do one group at a time (e.g. all symptoms first). Auto-record (R) takes about 20 seconds per sign.
 - Vary hand position, distance, speed and lighting a little between samples.
