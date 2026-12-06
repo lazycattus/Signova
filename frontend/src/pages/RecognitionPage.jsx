@@ -19,6 +19,11 @@ const SHORTCUTS = ['head', 'chest', 'stomach', 'back', 'hand', 'leg', 'repeat']
 
 // Demo scripts: pressing "Sign next word" adds these one by one.
 const DEMOS = [
+  { en: 'I have an appointment', ms: 'Saya ada temu janji', words: ['saya', 'ada', 'appointment'] },
+  { en: 'Appointment in the morning', ms: 'Temu janji pada waktu pagi', words: ['saya', 'ada', 'appointment', 'morning'] },
+  { en: 'Pain in the chest', ms: 'Sakit dada', words: ['saya', 'pain', 'chest'] },
+  { en: 'Pain since last night', ms: 'Sakit sejak semalam', words: ['saya', 'pain', 'sejak', 'last_night'] },
+  { en: 'I need medicine', ms: 'Saya perlukan ubat', words: ['saya', 'perlu', 'medicine'] },
   { en: 'Pain + head + last night', ms: 'Sakit + kepala + semalam', words: ['pain', 'head', 'last_night'] },
   { en: 'Need water', ms: 'Perlu air', words: ['water'] },
   { en: 'Mixed order', ms: 'Susunan bercampur', words: ['last_night', 'head', 'pain'] },
@@ -64,12 +69,18 @@ const TEXT = {
 }
 
 // What the nurse can say. `signs` are placeholder glosses for the flashcards.
+// The counter conversation, in order. The page starts at the first line and, after the patient sends an answer,
+// moves on to the next line by itself. The nurse can still tap any line below to jump to it.
 const NURSE_PHRASES = [
+  { en: 'Good morning. How can I help you?', bm: 'Selamat pagi. Apa yang boleh saya bantu?', signs: ['PAGI', 'BANTU'] },
+  { en: 'What time is your appointment?', bm: 'Pukul berapa temu janji anda?', signs: ['TEMU JANJI', 'BILA'] },
+  { en: 'What is the problem today?', bm: 'Apa masalah anda hari ini?', signs: ['APA', 'SAKIT'] },
   { en: 'Where is the pain?', bm: 'Di mana sakit?', signs: ['SAKIT', 'MANA'] },
   { en: 'Since when?', bm: 'Sejak bila?', signs: ['SEJAK', 'BILA'] },
-  { en: 'Do you have any allergies?', bm: 'Adakah anda mempunyai alahan?', signs: ['ADA', 'ALAHAN'] },
+  { en: 'Do you need medicine?', bm: 'Adakah anda perlukan ubat?', signs: ['AWAK', 'PERLU', 'UBAT'] },
   { en: 'The doctor will see you now', bm: 'Doktor akan berjumpa anda sekarang.', signs: ['DOKTOR', 'SEKARANG'] },
   { en: 'Take this medicine after food', bm: 'Ambil ubat ini selepas makan.', signs: ['UBAT', 'MAKAN'] },
+  { en: 'Do you have any allergies?', bm: 'Adakah anda mempunyai alahan?', signs: ['ADA', 'ALAHAN'] },
 ]
 
 const HAND_ICON_PATHS = [
@@ -219,6 +230,8 @@ export default function RecognitionPage() {
     if (!sentence) return
     speak(isMs ? sentence.bm : sentence.en, speakLang)
     setLastReply(sentence)
+    const at = NURSE_PHRASES.indexOf(nurseMsg) // go on to the next line of the counter conversation
+    if (at >= 0 && at + 1 < NURSE_PHRASES.length) setNurseMsg(NURSE_PHRASES[at + 1])
     setFinished(false)
     setWords([])
     setDemoStep(0)
