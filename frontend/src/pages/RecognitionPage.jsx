@@ -450,7 +450,7 @@ export default function RecognitionPage() {
           </div>
 
           {/* Shortcuts */}
-          <div className="space-y-2 rounded-2xl border border-dashed border-teal-700/50 bg-white p-3.5">
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-teal-950">{t.shortcuts}</span>
               <span className="text-[11px] text-slate-400">{t.mock}</span>
@@ -461,17 +461,16 @@ export default function RecognitionPage() {
                   key={id}
                   type="button"
                   onClick={() => addWord(id)}
-                  className="rounded-xl border border-teal-700 bg-[#E6F4F2] px-3 py-1.5 text-left transition hover:bg-teal-100"
+                  className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-left transition hover:border-teal-700 hover:bg-teal-50"
                 >
                   <span className="block text-xs font-extrabold text-slate-900">{(isMs ? SIGNS[id].bm : SIGNS[id].en).toUpperCase()}</span>
                   <span className="block text-[10px] text-slate-500">{isMs ? SIGNS[id].en : SIGNS[id].bm}</span>
                 </button>
               ))}
             </div>
-          </div>
 
-          {/* Demo */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            {/* Demo (same card): ready-made sentences for the prototype demo */}
+            <div className="flex flex-col gap-2 border-t border-slate-200 pt-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="text-[11px] font-bold uppercase text-slate-400">{t.demo}</span>
               {DEMOS.map((d, i) => (
@@ -491,10 +490,11 @@ export default function RecognitionPage() {
               type="button"
               onClick={signNextWord}
               disabled={demoStep >= DEMOS[demo].words.length}
-              className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-40"
+              className="self-start rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-40"
             >
               {t.next}
             </button>
+            </div>
           </div>
         </div>
 
