@@ -5,6 +5,11 @@ Signova: record your OWN sign clips with the webcam, straight into the training 
     py -3.10 record_clips.py --core                  (the main words, one after another)
     py -3.10 record_clips.py idle --count 5          (hands up, NOT signing: the "idle" clips)
 
+Count your clips, or record only what is missing:
+    py -3.10 record_clips.py --status                     (shows how many clips of your own each word has, no camera)
+    py -3.10 record_clips.py --all --skip emergency ambulance        (every word that has fewer than 5 of your clips)
+    py -3.10 record_clips.py pain help --top-up           (just these words, only up to 5 clips each)
+
 Keys (click on the camera window first):
     SPACE  start recording (3-2-1 countdown), SPACE again = stop and save
     D      delete the clip you just saved
@@ -34,6 +39,13 @@ CORE = ["pain", "help", "doctor", "nurse", "medicine", "water", "yes", "no", "th
 WIDTH, HEIGHT, FPS = 640, 480, 30
 
 
+def own_clips(folder):
+    """How many clips of YOUR OWN (me1.mp4, me2.mp4 ...) are in this folder. Dictionary clips are not counted."""
+    if not os.path.isdir(folder):
+        return 0
+    return sum(1 for n in os.listdir(folder) if n.startswith("me") and n.lower().endswith(".mp4"))
+
+
 def next_number(folder):
     n = 1
     while os.path.exists(os.path.join(folder, f"me{n}.mp4")):
@@ -50,18 +62,38 @@ def main():
     ap = argparse.ArgumentParser(description="Record your own sign clips with the webcam")
     ap.add_argument("signs", nargs="*", help="words to record, e.g. pain help idle")
     ap.add_argument("--core", action="store_true", help="record the main words one after another")
-    ap.add_argument("--count", type=int, default=4, help="clips per word (default 4)")
+    ap.add_argument("--count", type=int, default=5, help="clips per word (default 5)")
+    ap.add_argument("--all", action="store_true", help="every word (and idle) that has fewer than --count clips of your own")
+    ap.add_argument("--top-up", action="store_true", help="only record up to --count clips in total (counts the ones you already have)")
+    ap.add_argument("--skip", nargs="*", default=[], help="words to leave out, e.g. --skip emergency ambulance")
+    ap.add_argument("--status", action="store_true", help="only show how many clips of your own each word has")
     ap.add_argument("--camera", type=int, default=0, help="webcam number (try 1 if 0 is wrong)")
     ap.add_argument("--out", default=os.path.join(HERE, "videos"))
     args = ap.parse_args()
 
-    words = CORE if args.core else args.signs
+    if args.status:
+        rows = [(w, own_clips(os.path.join(args.out, w))) for w in list(SIGNS) + ["idle"]]
+        for w, n in rows:
+            print(f"{w:<14}{n:>3}  {'OK' if n >= args.count else 'need ' + str(args.count - n) + ' more'}")
+        print(f"\n{sum(1 for _, n in rows if n >= args.count)} of {len(rows)} words have {args.count}+ clips of your own.")
+        return
+
+    words = list(SIGNS) + ["idle"] if args.all else CORE if args.core else args.signs
+    if args.all:
+        args.top_up = True
+    words = [w for w in words if w not in args.skip]
     if not words:
         raise SystemExit("Say which words, e.g.:  py -3.10 record_clips.py pain help   (or use --core)")
     allowed = set(SIGNS) | {"idle"}
     bad = [w for w in words if w not in allowed]
     if bad:
         raise SystemExit(f"Not a sign name: {', '.join(bad)}. Use the English names (e.g. thank_you, last_night).")
+
+    plan = {w: (max(0, args.count - own_clips(os.path.join(args.out, w))) if args.top_up else args.count) for w in words}
+    words = [w for w in words if plan[w] > 0]
+    if not words:
+        raise SystemExit(f"Nothing to record: every word already has {args.count}+ clips of your own.")
+    print(f"Will record {sum(plan.values())} clips for {len(words)} words: {', '.join(words)}")
 
     cap = cv2.VideoCapture(args.camera, cv2.CAP_DSHOW) if os.name == "nt" else cv2.VideoCapture(args.camera)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, WIDTH)
@@ -76,7 +108,8 @@ def main():
         folder = os.path.join(args.out, word)
         os.makedirs(folder, exist_ok=True)
         done = 0
-        while done < args.count and not quit_all:
+        have = own_clips(folder)
+        while done < plan[word] and not quit_all:
             ok, frame = cap.read()
             if not ok:
                 continue
@@ -86,7 +119,7 @@ def main():
             if recording:
                 writer.write(frame)  # saved as it is (NOT mirrored)
             show = cv2.flip(frame, 1)  # the preview is mirrored so it feels natural
-            put(show, f"{word}   clip {done + 1} of {args.count}", 32, (0, 255, 255))
+            put(show, f"{word}   clip {have + done + 1} of {have + plan[word]}", 32, (0, 255, 255))
             if count_from and now < count_from:
                 put(show, str(int(count_from - now) + 1), h // 2 + 30, (0, 200, 255), 3.0)
             elif count_from:  # countdown over: start writing

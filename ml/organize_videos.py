@@ -55,9 +55,7 @@ ALIASES = {
     "ada": "ada", "mahu": "mahu", "perlu": "perlu", "sejak": "sejak",
     # extra replies and symptom words
     "betul": "correct", "salah": "wrong", "sa;ah": "wrong",  # "sa;ah" = typo in a file name
-    "tekak": "throat", "mata": "eye", "telinga": "ear", "gigi": "tooth", "leher": "neck", "lengan": "arm",
-    "cirit birit": "diarrhea", "ruam": "rash", "berdarah": "bleeding", "pendarahan": "bleeding", "luka": "wound",
-    "bengkak": "swelling", "letih": "tired", "penat": "tired", "pengsan": "faint", "kemalangan": "accident",
+    "sakit tekak": "sore_throat",
     "hello": "hello", "helo": "hello", "hai": "hello",
     "belum": "not_yet", "belum pernah": "never",
     "menyakitkan": "painful", "susah": "difficult",

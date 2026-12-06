@@ -6,7 +6,7 @@ import { buildSentence, SIGNS } from './bimSentence.js'
 const ids = Object.keys(SIGNS)
 const isSentence = (s) => typeof s === 'string' && s.length > 3 && /[.?!]$/.test(s) && /^[A-Z]/.test(s)
 
-test('there are 71 signs', () => assert.equal(ids.length, 71))
+test('there are 58 signs', () => assert.equal(ids.length, 58))
 
 test('every sign alone gives a sentence in English and Malay', () => {
   for (const id of ids) {
@@ -128,13 +128,9 @@ test('hello comes first in the sentence', () => {
   assert.equal(buildSentence(['hello', 'saya', 'ada', 'appointment']).bm, 'Helo. Saya ada temu janji.')
 })
 
-test('new symptoms, body parts and emergencies make sentences', () => {
-  assert.equal(buildSentence(['saya', 'diarrhea']).en, 'I have diarrhoea.')
-  assert.equal(buildSentence(['saya', 'rash', 'arm']).en.includes('rash'), true)
-  assert.equal(buildSentence(['saya', 'pain', 'throat']).en, 'I have pain in my throat.')
-  assert.equal(buildSentence(['saya', 'bleeding', 'last_night']).en, 'I have been bleeding since last night.')
-  assert.equal(buildSentence(['saya', 'faint']).en, 'I feel faint.')
-  assert.equal(buildSentence(['saya', 'tired']).bm, 'Saya letih.')
-  assert.equal(buildSentence(['accident']).en, 'There has been an accident!')
-  assert.equal(buildSentence(['eye']).en, 'It hurts in my eye.')
+test('sore throat', () => {
+  assert.equal(buildSentence(['saya', 'sore_throat']).en, 'I have a sore throat.')
+  assert.equal(buildSentence(['saya', 'sore_throat']).bm, 'Saya sakit tekak.')
+  assert.equal(buildSentence(['saya', 'sore_throat', 'last_night']).en, 'I have had a sore throat since last night.')
+  assert.equal(buildSentence(['no', 'sore_throat']).en, 'I do not have a sore throat.')
 })

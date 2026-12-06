@@ -1,4 +1,4 @@
-// The healthcare help desk BIM signs (71: the 37 of SRS v2 + saya + help desk words + link words + extra symptoms/body parts) and a simple sentence builder.
+// The healthcare help desk BIM signs (58: the 37 of SRS v2 + saya + help desk words + link words + sore throat) and a simple sentence builder.
 // ids and slots match SIGNS_BY_SLOT in ml/collect_data.py, so the classifier output
 // (a sign id) can be passed straight into buildSentence() later.
 
@@ -9,14 +9,11 @@ const RAW = {
     ['headache', 'sakit kepala', 'headache'], ['fever', 'demam', 'fever'], ['allergy', 'alahan', 'allergy'],
     ['hungry', 'lapar', 'hungry'], ['vomit', 'muntah', 'vomit'], ['cough', 'batuk', 'cough'], ['cold', 'selesema', 'cold'],
     ['painful', 'menyakitkan', 'painful'], ['difficult', 'susah', 'difficult'],
-    ['diarrhea', 'cirit-birit', 'diarrhoea'], ['rash', 'ruam', 'rash'], ['bleeding', 'berdarah', 'bleeding'],
-    ['wound', 'luka', 'wound'], ['swelling', 'bengkak', 'swelling'], ['tired', 'letih', 'tired'], ['faint', 'pengsan', 'faint'],
+    ['sore_throat', 'sakit tekak', 'sore throat'],
   ],
   body: [
     ['head', 'kepala', 'head'], ['chest', 'dada', 'chest'], ['stomach', 'perut', 'stomach'],
     ['back', 'belakang', 'back'], ['leg', 'kaki', 'leg'], ['hand', 'tangan', 'hand'],
-    ['throat', 'tekak', 'throat'], ['eye', 'mata', 'eye'], ['ear', 'telinga', 'ear'], ['tooth', 'gigi', 'tooth'],
-    ['neck', 'leher', 'neck'], ['arm', 'lengan', 'arm'],
   ],
   time: [
     ['today', 'hari ini', 'today'], ['last_night', 'semalam', 'last night'],
@@ -32,7 +29,7 @@ const RAW = {
   reply: [['yes', 'ya', 'yes'], ['no', 'tidak', 'no'], ['repeat', 'ulang', 'repeat'], ['thank_you', 'terima kasih', 'thank you'],
     ['correct', 'betul', 'correct'], ['wrong', 'salah', 'wrong'], ['not_yet', 'belum', 'not yet'], ['never', 'belum pernah', 'never'],
     ['hello', 'helo', 'hello']],
-  emergency: [['emergency', 'kecemasan', 'emergency'], ['help', 'tolong', 'help'], ['ambulance', 'ambulans', 'ambulance'], ['stop', 'berhenti', 'stop'], ['accident', 'kemalangan', 'accident']],
+  emergency: [['emergency', 'kecemasan', 'emergency'], ['help', 'tolong', 'help'], ['ambulance', 'ambulans', 'ambulance'], ['stop', 'berhenti', 'stop']],
   subject: [['saya', 'saya', 'I']], // BIM points to the person (awak and dia were removed from the vocabulary; the code below still understands them)
   link: [['ada', 'ada', 'have'], ['mahu', 'mahu', 'want'], ['perlu', 'perlu', 'need'], ['sejak', 'sejak', 'since']], // BIM signs these word by word
   service: [['appointment', 'temu janji', 'appointment'], ['register', 'daftar', 'register'], ['pharmacy', 'farmasi', 'pharmacy'], ['wait', 'tunggu', 'wait']], // help desk
@@ -73,13 +70,7 @@ const SYMPTOM = {
   cold: { bm: 'selesema', en: 'have a cold', nbm: 'tidak selesema', nen: 'do not have a cold' },
   painful: { bm: 'rasa menyakitkan', en: 'find it painful', nbm: 'tidak rasa menyakitkan', nen: 'do not find it painful' },
   difficult: { bm: 'rasa susah', en: 'find it difficult', nbm: 'tidak rasa susah', nen: 'do not find it difficult' },
-  diarrhea: { bm: 'cirit-birit', en: 'have diarrhoea', nbm: 'tidak cirit-birit', nen: 'do not have diarrhoea' },
-  rash: { bm: 'ada ruam', en: 'have a rash', nbm: 'tiada ruam', nen: 'do not have a rash' },
-  bleeding: { bm: 'berdarah', en: 'am bleeding', nbm: 'tidak berdarah', nen: 'am not bleeding' },
-  wound: { bm: 'ada luka', en: 'have a wound', nbm: 'tiada luka', nen: 'have no wound' },
-  swelling: { bm: 'ada bengkak', en: 'have swelling', nbm: 'tiada bengkak', nen: 'have no swelling' },
-  tired: { bm: 'letih', en: 'am tired', nbm: 'tidak letih', nen: 'am not tired' },
-  faint: { bm: 'rasa hendak pengsan', en: 'feel faint', nbm: 'tidak rasa hendak pengsan', nen: 'do not feel faint' },
+  sore_throat: { bm: 'sakit tekak', en: 'have a sore throat', nbm: 'tidak sakit tekak', nen: 'do not have a sore throat' },
 }
 
 const TIME = {
@@ -105,7 +96,6 @@ const REPLY = {
 const EMERGENCY = {
   emergency: ['Kecemasan!', 'Emergency!'], help: ['Tolong saya!', 'Help me!'],
   ambulance: ['Panggil ambulans!', 'Call an ambulance!'], stop: ['Berhenti.', 'Stop.'],
-  accident: ['Ada kemalangan!', 'There has been an accident!'],
 }
 
 // Who the sentence is about. Saya is the default (and is not repeated if signed).
