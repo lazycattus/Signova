@@ -31,11 +31,11 @@ const TEXT = {
     back: 'Back', module: 'Module A • Deaf user', ask: 'Ask the patient', queue: 'Queue calling', showSigns: 'Show signs',
     patientHeader: 'Patient signs response', staffHeader: 'Staff reply • live captions for patient', flashcards: 'Malay & BIM flashcards',
     responding: 'Responding to nurse', signing: (n) => `Signing • ${n} hand${n > 1 ? 's' : ''} detected`,
-    lowered: 'Hands lowered • sentence complete', idle: 'Show your hands to start signing',
+    lowered: 'Hands lowered • press “Make sentence” when you have signed all the words', idle: 'Show your hands to start signing',
     camera1: 'Camera tracking hands in real-time', camera2: 'Signs detected sequentially to form answer',
-    camera3: 'Lower hands to finish', numbers: 'numbers per frame for the classifier',
+    camera3: 'Sign all the words, then press “Make sentence”', numbers: 'numbers per frame for the classifier',
     signedWords: 'Signed words', anyOrder: 'Any order works', noSigns: 'No signs yet. Sign to the camera, or tap a shortcut below.',
-    preview: 'Sentence preview', del: 'Delete last word', send: 'Sign & send to nurse',
+    preview: 'Sentence preview', previewHint: 'Sign all the words first, then press “Make sentence”.', makeSentence: 'Make sentence', del: 'Delete last word', send: 'Sign & send to nurse',
     shortcuts: 'Quick sign shortcuts • tap to add sign', mock: 'Prototype mock tap', demo: 'Demo', next: 'Sign next word',
     nurseSays: 'Nurse says', signsIn: 'Signs in this message', clip: 'sign clip',
     patientSigned: 'Patient signed • spoken to nurse', waiting: 'Waiting for the patient’s answer…',
@@ -48,11 +48,11 @@ const TEXT = {
     back: 'Kembali', module: 'Modul A • Pengguna pekak', ask: 'Tanya pesakit', queue: 'Panggil giliran', showSigns: 'Papar isyarat',
     patientHeader: 'Jawapan isyarat pesakit', staffHeader: 'Balasan kakitangan • sari kata langsung untuk pesakit', flashcards: 'Kad isyarat BM & BIM',
     responding: 'Menjawab jururawat', signing: (n) => `Berisyarat • ${n} tangan dikesan`,
-    lowered: 'Tangan diturunkan • ayat selesai', idle: 'Tunjukkan tangan anda untuk mula berisyarat',
+    lowered: 'Tangan diturunkan • tekan “Bina ayat” selepas semua perkataan diisyaratkan', idle: 'Tunjukkan tangan anda untuk mula berisyarat',
     camera1: 'Kamera menjejak tangan serta-merta', camera2: 'Isyarat dikesan satu demi satu untuk membentuk jawapan',
-    camera3: 'Turunkan tangan untuk selesai', numbers: 'nombor setiap bingkai untuk pengelas',
+    camera3: 'Isyaratkan semua perkataan, kemudian tekan “Bina ayat”', numbers: 'nombor setiap bingkai untuk pengelas',
     signedWords: 'Perkataan isyarat', anyOrder: 'Susunan bebas', noSigns: 'Belum ada isyarat. Berisyarat ke kamera, atau tekan pintasan di bawah.',
-    preview: 'Pratonton ayat', del: 'Padam perkataan terakhir', send: 'Hantar jawapan kepada jururawat',
+    preview: 'Pratonton ayat', previewHint: 'Isyaratkan semua perkataan dahulu, kemudian tekan “Bina ayat”.', makeSentence: 'Bina ayat', del: 'Padam perkataan terakhir', send: 'Hantar jawapan kepada jururawat',
     shortcuts: 'Pintasan isyarat pantas • tekan untuk tambah', mock: 'Sentuhan prototaip', demo: 'Demo', next: 'Isyarat perkataan seterusnya',
     nurseSays: 'Jururawat berkata', signsIn: 'Isyarat dalam mesej ini', clip: 'klip isyarat',
     patientSigned: 'Pesakit berisyarat • dibacakan kepada jururawat', waiting: 'Menunggu jawapan pesakit…',
@@ -179,7 +179,9 @@ export default function RecognitionPage() {
   const [typed, setTyped] = useState('')
   const [lastReply, setLastReply] = useState(null) // what was spoken to the nurse
 
-  const sentence = useMemo(() => buildSentence(words), [words])
+  // The sentence is only made when the patient says she is finished (a sentence needs ALL the signed words).
+  const [finished, setFinished] = useState(false)
+  const sentence = useMemo(() => (finished ? buildSentence(words) : null), [words, finished])
 
   // The camera only reports frames when a hand is visible, so treat "no frame for a moment" as hands lowered.
   const onLandmarks = useCallback((features, hands) => {
@@ -195,12 +197,14 @@ export default function RecognitionPage() {
   }, [])
 
   const addWord = useCallback((id) => {
+    setFinished(false) // a new word means the sentence is not finished any more
     setWords((w) => (w.includes(id) ? w : [...w, id]))
   }, [])
 
   function pickDemo(i) {
     setDemo(i)
     setDemoStep(0)
+    setFinished(false)
     setWords([])
   }
 
@@ -215,6 +219,7 @@ export default function RecognitionPage() {
     if (!sentence) return
     speak(isMs ? sentence.bm : sentence.en, speakLang)
     setLastReply(sentence)
+    setFinished(false)
     setWords([])
     setDemoStep(0)
   }
@@ -398,18 +403,26 @@ export default function RecognitionPage() {
                   <p className="text-xs font-medium text-slate-600 sm:text-sm">{second(sentence)}</p>
                 </>
               ) : (
-                <h4 className="text-lg font-extrabold text-slate-300 sm:text-xl">…</h4>
+                <p className="text-sm font-medium text-slate-400">{words.length ? t.previewHint : '…'}</p>
               )}
             </div>
 
             <div className="flex items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => setWords((w) => w.slice(0, -1))}
+                onClick={() => { setFinished(false); setWords((w) => w.slice(0, -1)) }}
                 disabled={words.length === 0}
                 className="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:opacity-40 sm:text-sm"
               >
                 {t.del}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFinished(true)}
+                disabled={words.length === 0 || finished}
+                className="rounded-xl border-2 border-[#0D625B] px-4 py-2.5 text-xs font-bold text-[#0D625B] transition hover:bg-teal-50 active:scale-95 disabled:opacity-40 sm:text-sm"
+              >
+                {t.makeSentence}
               </button>
               <button
                 type="button"
