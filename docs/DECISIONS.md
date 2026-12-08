@@ -2,6 +2,16 @@
 
 Short record of project decisions, newest first. Add a line when you and your partner decide something.
 
+## 8 Dec 2026: Patient self-registration after lecturer feedback
+
+- **Approved flow:** enter name/IC/language → review → Register and continue → symptoms/pain. Remove the nurse waiting, sign-in and identity-confirmation screens from this patient flow.
+- **Saved provenance:** self-registration uses a nullable nurse confirmer, a browser-bound registration owner, and per-visit self-entered name/language. Existing nurse confirmations remain unchanged. The dashboard and individual report identify self-registered visits.
+- **Patient records:** a normalized matching IC reuses its patient record but does not overwrite existing identity or disclose saved names, rooms, queues or answers. Only this browser's identical active self-registration may resume; a new browser registration creates a separate visit.
+- **Drafts:** the patient confirms any temporary messages belong to them. Clinical answers are saved only after the existing summary review and confirmation.
+- **Access:** CSRF and rate limiting apply to self-registration. Patient lookup, dashboard and reports remain nurse-only. Successful self-registration signs out an old staff session on the shared device.
+- **Finish:** the patient can finish their own device session without nurse sign-in. This revokes current device access and clears temporary data, without deleting saved records or changing consultation status.
+- **Migration:** upgrade to c28091ab1003 before restarting the new backend. Existing visits, nurse confirmations and summary versions are retained.
+
 ## 27 Nov 2026: Registration and patient-confirmed summaries
 
 - **Scope approved by the project owner:** use one front-desk device for registration, nurse identity verification, and patient review. This updates the earlier no-patient-storage scope below for these specific records.

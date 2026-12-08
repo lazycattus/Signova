@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import uuid4
 from functools import wraps
 from flask import Blueprint, jsonify, request, session,g
 from flask_limiter import Limiter
@@ -65,6 +66,7 @@ def prevent_caching(response):
 
 @auth_bp.get("/csrf")
 def csrf_token():
+    session.setdefault("self_registration_owner", str(uuid4()))
     return jsonify(csrf_token=generate_csrf())
 
 
@@ -102,10 +104,9 @@ def login():
         session.pop("staff_user_id", None)
         return jsonify(error="Invalid username or password."), 401
 
-    current_registration = session.get("current_registration")
+    patient_session = {key: session[key] for key in ("current_registration", "self_registration_owner") if key in session}
     session.clear()
-    if current_registration:
-        session["current_registration"] = current_registration
+    session.update(patient_session)
     session["staff_user_id"] = user.id
     session.permanent = True
 
@@ -134,10 +135,9 @@ def current_account():
 
 @auth_bp.post("/logout")
 def logout():
-    current_registration = session.get("current_registration")
+    patient_session = {key: session[key] for key in ("current_registration", "self_registration_owner") if key in session}
     session.clear()
-    if current_registration:
-        session["current_registration"] = current_registration
+    session.update(patient_session)
     return jsonify(message="Signed out.")
 
 

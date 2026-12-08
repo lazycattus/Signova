@@ -56,7 +56,8 @@ def record(visit, summary):
     answers = summary.answers if summary else []
     return {
         'id': visit.id, 'patient_id': visit.patient_id,
-        'patient_name': visit.patient.full_name,
+        'patient_name': visit.registration_name or visit.patient.full_name,
+        'registration_source': 'patient' if visit.registration_name is not None else 'nurse',
         'masked_ic': masked_identifier(visit.patient.ic_number),
         'queue_number': visit.queue_number, 'visit_date': visit.visit_date.isoformat(),
         'registered_at': local_time(visit.registered_at),

@@ -50,7 +50,7 @@ export function PatientSummary() {
       </div>
       <div className="min-h-0 space-y-5 overflow-auto p-5">
         {current ? <p className="rounded-[12px] bg-brand-soft p-3"><b>{current.patient_name} · {current.queue_number}</b> · {current.visit_date}</p>
-          : <p className="rounded-[12px] bg-brand-soft p-3">{t('Temporary, unregistered summary. Nothing is saved to a patient record. A nurse must confirm which visit these answers belong to.', 'Ringkasan sementara, belum berdaftar. Tiada yang disimpan ke rekod pesakit. Jururawat mesti mengesahkan lawatan untuk jawapan ini.')}</p>}
+          : <p className="rounded-[12px] bg-brand-soft p-3">{t('Temporary, unregistered summary. Nothing is saved to a patient record. Register this visit before saving these answers.', 'Ringkasan sementara, belum berdaftar. Tiada yang disimpan ke rekod pesakit. Daftar lawatan ini sebelum menyimpan jawapan.')}</p>}
         {error && <p role="alert" className="rounded-[12px] bg-no-soft p-3 text-no">{error}</p>}
         {confirmation && !confirmed && <p role="status" className="rounded-[12px] bg-brand-soft p-3 font-bold">{t('Your answers changed. Review and confirm this version again.', 'Jawapan anda berubah. Semak dan sahkan versi ini semula.')}</p>}
         {confirmed && <p role="status" className="rounded-[12px] bg-yes-soft p-3 font-bold text-yes">{confirmation?.version
@@ -107,7 +107,7 @@ export function PatientSummary() {
       </div>
       <div className={sheetFoot}>
         <button className={btnAlt} disabled={busy} onClick={close}>{t('Back to AAC / Add answers', 'Kembali ke AAC / Tambah jawapan')}</button>
-        {!current && <button className={btnAlt} disabled={busy} onClick={() => useVisit.getState().set({ summaryOpen: false, registrationOpen: true })}>{t('Register / Ask nurse to link visit', 'Daftar / Minta jururawat pautkan lawatan')}</button>}
+        {!current && <button className={btnAlt} disabled={busy} onClick={() => useVisit.getState().set({ summaryOpen: false, registrationOpen: true })}>{t('Register to save this summary', 'Daftar untuk simpan ringkasan ini')}</button>}
         <button className={btnPrimary} disabled={busy || confirmed || !items.length || accepted !== fingerprint || editing !== null} onClick={() => void confirm()}>
           {busy ? t('Saving…', 'Menyimpan…') : confirmed ? t('Confirmed', 'Disahkan') : current ? t('Confirm and save this summary', 'Sahkan dan simpan ringkasan ini') : t('Confirm temporary summary', 'Sahkan ringkasan sementara')}
         </button>

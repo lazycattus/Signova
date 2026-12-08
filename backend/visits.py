@@ -1,7 +1,7 @@
 """Single-front-desk registration and current-visit patient confirmation.
 
-Unregistered clinical drafts never reach this module. A nurse explicitly matches
-an identity before a signed browser session can read/write that current visit.
+Patients can self-register without nurse sign-in. A signed browser binding limits
+patient access to their current visit. Staff lookup and history remain protected.
 """
 import hashlib
 import json
@@ -83,8 +83,9 @@ def current_visit():
 def visit_details(visit):
     return {
         'id': visit.id, 'patient_id': visit.patient_id,
-        'patient_name': visit.patient.full_name,
-        'preferred_language': visit.patient.preferred_language,
+        'patient_name': visit.registration_name or visit.patient.full_name,
+        'preferred_language': visit.registration_language or visit.patient.preferred_language,
+        'registration_source': 'patient' if visit.registration_name is not None else 'nurse',
         'queue_number': visit.queue_number, 'visit_date': visit.visit_date.isoformat(),
         'consultation_room': visit.consultation_room,
     }
@@ -191,6 +192,78 @@ def confirm_registration():
     return jsonify(visit=visit_details(visit), reused=reused), 200 if reused else 201
 
 
+@visit_bp.post('/visits/self-register')
+@limiter.limit('10 per minute')
+def self_register():
+    data = json_body()
+    if data.get('details_confirmed') is not True:
+        raise ValueError('Please review and confirm your registration details.')
+    if data.get('answers_belong_to_me') is not True:
+        raise ValueError('Please confirm the temporary answers belong to you.')
+    owner = session.get('self_registration_owner')
+    if not isinstance(owner, str):
+        raise ValueError('Refresh the form and try again.')
+    request_id = uuid_value(data.get('request_id'))
+    name = clean_text(data.get('full_name'), 150, 'Full name', True)
+    identifier = ic_value(data.get('ic_number'))
+    lang = data.get('preferred_language')
+    if lang not in ('en', 'bm'):
+        raise ValueError('Choose English or Bahasa Malaysia.')
+    digest = hashlib.sha256(json.dumps(['self-register', name, identifier, lang], ensure_ascii=False).encode()).hexdigest()
+    visit_day = today()
+    # Same allocator as nurse registration serializes daily queue and IC creation.
+    if db.engine.dialect.name == 'postgresql':
+        db.session.execute(text('SELECT pg_advisory_xact_lock(:scope, :day)'),
+                           {'scope': 5457742, 'day': int(visit_day.strftime('%Y%m%d'))})
+    prior = db.session.get(RegistrationConfirmation, request_id)
+    if prior:
+        if prior.browser_owner != owner or prior.payload_digest != digest or prior.ended_at:
+            return jsonify(error='This registration request is no longer available. Start a new registration.'), 409
+        visit = db.session.get(Visit, prior.visit_id)
+        if visit.visit_date != visit_day:
+            return jsonify(error='Start a new registration for today.'), 409
+        previous = current_registration()
+        if previous and previous.id != prior.id:
+            return jsonify(error='A different visit is active. Finish it before continuing.'), 409
+        session['current_registration'] = prior.id
+        session.pop('staff_user_id', None)
+        session.permanent = False
+        return jsonify(visit=visit_details(visit), reused=True)
+    # Only this browser's identical active registration can be resumed. IC entry
+    # never resumes another device's visit or discloses its queue/room/answers.
+    previous = current_registration()
+    if previous and previous.browser_owner == owner and previous.payload_digest == digest:
+        visit = db.session.get(Visit, previous.visit_id)
+        if visit.status in ('waiting', 'called'):
+            session.pop('staff_user_id', None)
+            session.permanent = False
+            return jsonify(visit=visit_details(visit), reused=True)
+    patient = db.session.execute(select(Patient).where(Patient.ic_number == identifier)).scalar_one_or_none() if identifier else None
+    if not patient:
+        patient = Patient(full_name=name, ic_number=identifier, preferred_language=lang)
+        db.session.add(patient)
+        db.session.flush()
+    # Always create a new visit for a new device registration. Keep returning
+    # patient identity unchanged and store the submitted name on this visit.
+    numbers = db.session.scalars(select(Visit.queue_number).where(Visit.visit_date == visit_day)).all()
+    high = max([int(n[1:]) for n in numbers if re.fullmatch(r'A\d+', n)] or [0])
+    visit = Visit(patient_id=patient.id, visit_date=visit_day, queue_number=f'A{high + 1:03}',
+                  registration_name=name, registration_language=lang)
+    db.session.add(visit)
+    db.session.flush()
+    if previous:
+        previous.ended_at = datetime.now(timezone.utc)
+    registration = RegistrationConfirmation(id=request_id, payload_digest=digest, visit_id=visit.id,
+                                            confirmed_by=None, browser_owner=owner)
+    db.session.add(registration)
+    db.session.commit()
+    session['current_registration'] = registration.id
+    # A patient-facing action must never leave an old staff login active.
+    session.pop('staff_user_id', None)
+    session.permanent = False
+    return jsonify(visit=visit_details(visit), reused=False), 201
+
+
 @visit_bp.get('/visits/current')
 def get_current_visit():
     visit = current_visit()
@@ -276,7 +349,7 @@ def summary_answers(raw):
 def confirm_patient_summary():
     visit = current_visit()
     if not visit:
-        return jsonify(error='A nurse must confirm the current visit before anything is saved.'), 403
+        return jsonify(error='Register this visit before saving your summary.'), 403
     data = json_body()
     if data.get('patient_confirmed') is not True:
         raise ValueError('Please confirm that these are your answers.')

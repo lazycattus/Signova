@@ -7,7 +7,7 @@ const emptyDraft = (): RegistrationDraft => ({ full_name: '', ic_number: '', pre
 
 type VisitState = {
   draft: RegistrationDraft
-  registrationPhase: 'edit' | 'review' | 'waiting' | 'nurse' | 'registered'
+  registrationPhase: 'edit' | 'review' | 'registered'
   current: CurrentVisit | null
   registrationOpen: boolean
   summaryOpen: boolean
