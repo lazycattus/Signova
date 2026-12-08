@@ -50,6 +50,9 @@ class Visit(db.Model):
     visit_date = db.Column(db.Date, nullable=False, index=True)
     queue_number = db.Column(db.String(20), nullable=False)
     consultation_room = db.Column(db.String(50), nullable=True)
+    # Self-entered visit identity is distinct from a nurse-verified patient name.
+    registration_name = db.Column(db.String(150), nullable=True)
+    registration_language = db.Column(db.String(2), nullable=True)
     status = db.Column(
         db.String(20), nullable=False, server_default="waiting"
     )
@@ -119,13 +122,14 @@ class StaffUser(db.Model):
     
 
 class RegistrationConfirmation(db.Model):
-    """Only created after an authenticated nurse verifies identity on this device."""
+    """Binds this browser to a visit; nullable confirmed_by marks self-registration."""
     __tablename__ = 'registration_confirmations'
 
     id = db.Column(db.String(36), primary_key=True)
     payload_digest = db.Column(db.String(64), nullable=False)
     visit_id = db.Column(db.String(36), db.ForeignKey('visits.id', ondelete='RESTRICT'), nullable=False, index=True)
-    confirmed_by = db.Column(db.String(36), db.ForeignKey('staff_users.id', ondelete='RESTRICT'), nullable=False)
+    confirmed_by = db.Column(db.String(36), db.ForeignKey('staff_users.id', ondelete='RESTRICT'), nullable=True)
+    browser_owner = db.Column(db.String(36), nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
     ended_at = db.Column(db.DateTime(timezone=True), nullable=True)
 

@@ -9,7 +9,7 @@ const GUIDE: [title: string, steps: string[]][] = [
     "Start or end a visit",
     [
       "Tap cards or use guided steps for Register, Appointment, Directions and Pharmacy.",
-      "Register opens the patient form. A nurse confirms the identity and visit on this device. Finish patient session clears the screen without deleting saved records.",
+      "Register opens the patient form. Review your details and choose Register and continue. No nurse confirmation is required. Finish patient session clears the screen without deleting saved records.",
       "After 10 minutes of inactivity, the board asks whether to keep this visit before clearing it."
     ]
   ],
@@ -30,10 +30,9 @@ const GUIDE: [title: string, steps: string[]][] = [
     ]
   ],
   [
-    "Type, draw and feelings",
+    "Type and feelings",
     [
       "Type a custom message or use word suggestions.",
-      "Draw on the canvas and show it to staff.",
       "Feelings and Ask staff provide additional communication cards."
     ]
   ],
@@ -57,7 +56,7 @@ const GUIDE: [title: string, steps: string[]][] = [
     "Saving",
     [
       "Unregistered answers and registration drafts stay in memory and disappear on reload.",
-      "After nurse confirmation, the patient can review and confirm a summary for the current visit. It is saved in the database only after confirmation."
+      "After registration, the patient can review and confirm a summary for the current visit. It is saved in the database only after confirmation."
     ]
   ]
 ]

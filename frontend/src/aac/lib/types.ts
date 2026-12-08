@@ -2,7 +2,7 @@ import type { PainSite } from './text.ts'
 export type Lang = 'en' | 'bm'
 export type Bi = { en: string; bm: string }
 export type Profile = 'fd'
-export type TabKey = 'main' | 'health' | 'feel' | 'ask' | 'type' | 'draw'
+export type TabKey = 'main' | 'health' | 'feel' | 'ask' | 'type'
 export type Cat = 'need' | 'care' | 'health' | 'feel' | 'ask' | 'desk' | 'social' | 'base' | 'sos'
 export type Kind =
   | 'request' | 'need' | 'reply' | 'symptom' | 'feeling' | 'question'
