@@ -2,6 +2,32 @@
 
 Short record of project decisions, newest first. Add a line when you and your partner decide something.
 
+## 16 Nov 2026: Recognise signs from movement, head and face, running in the browser
+
+- **Decision:** the model reads a 2-second window of frames, not one still picture. Per frame it gets both hands,
+  where the hands are compared to the face, head turn / nod / tilt, and face expression (mouth, brows, eyes, cheeks).
+  The word being signed is shown on the camera picture.
+- **Why:** some signs look the same in one picture and differ by movement or by head and face (as taught in sign
+  language class). The supervisor also asked to see the signed word on the camera.
+- **Where it runs:** in the browser with TensorFlow.js (no network delay per sign). Training is in Python (`ml/train.py`).
+  This differs from the proposal, which says a Flask classifier API. Flask is still possible for training or later use.
+- **Training data:** videos (dictionary videos and our own recordings), turned into numbers by `ml/extract_sequences.py`.
+  Only numbers are stored, no video or faces are kept in the repo.
+- **Headshake = no (built, switched OFF):** BIM has its own sign for NO (one of the 37), so patients say "no pain"
+  by signing NO + PAIN, and the sentence builder already makes "I am not in pain". An optional rule that adds "no"
+  after a headshake exists (`HEADSHAKE_MEANS_NO` in `recognizer.js`) but stays off until a BIM teacher or Deaf signer
+  confirms a headshake is used like that. A wrong "no" would be a risky mistake. The head and face numbers are still
+  used by the model to tell signs apart.
+- **40 signs, not 37 (and not the 20 in the proposal):** BIM signs the person by pointing, so `saya` (I), `awak` (you) and `dia`
+  (he or she) are real signs (a "subject" group). They change who the sentence is about: "dia" + "fever" = "He or she has a fever"
+  (a parent or carer speaking for someone else). Help desk words were added so common help desk sentences work:
+  `appointment`, `register`, `pharmacy`, `wait`, `where`, and the times `afternoon`, `evening`, `tomorrow`
+  ("My appointment is in the morning.", "Where can I register?"). The times: `pagi` = morning, `tengah hari` = afternoon, `petang` = evening.
+  BIM also signs the small linking words one by one, so `ada` (have), `mahu` (want), `perlu` (need) and `sejak` (since) are signs too
+  ("saya mahu air" = "I want water", "sakit sejak pagi tadi" = "in pain since this morning").
+  Core vocabulary = the 20 signs of the proposal (+ `saya`), the rest is an extension. The SRS and proposal numbers still need updating.
+- **Not decided:** how many recordings and people are needed for a good accuracy. Check the TEST accuracy that
+  `train.py` prints and record more clips for the signs that get mixed up.
 ## 8 Dec 2026: Patient self-registration after lecturer feedback
 
 - **Approved flow:** enter name/IC/language → review → Register and continue → symptoms/pain. Remove the nurse waiting, sign-in and identity-confirmation screens from this patient flow.
@@ -45,3 +71,26 @@ Short record of project decisions, newest first. Add a line when you and your pa
 - **Future work:** optional stored history (off by default, auto-deleted, nurse sign-in) if the supervisor approves.
 - **Affects:** SRS use case SRS_UC_06 and requirements FR 6.0 to FR 6.3 (moved to future work); task "Session
   history log" becomes "Visit list on screen (not saved)".
+
+## 30 Nov 2026: Add the arms (elbows and wrists) to what the model sees
+
+- **Why:** many BIM signs differ by where the arm is, not only the hand. The model only had hands + face.
+- **What:** 8 more numbers per frame (153 in total): both elbows and both wrists compared to the shoulders (MediaPipe
+  PoseLandmarker, lite model), in shoulder widths, so distance from the camera does not matter. Same maths in
+  `ml/features.py` and `frontend/src/lib/features.js` (parity test covers it).
+- **Needs:** the camera must show the shoulders. Old trained models do not match (features changed): extract and train again.
+
+## 7 Dec 2026: Face and arm trackers take turns (speed)
+
+- **Why:** measured on a laptop: hand 18 ms, face 14 ms, arms 16 ms = 48 ms per sample, too slow for smooth video.
+- **What:** the face tracker runs on even samples and the arm tracker on odd samples (20 samples per second), each reusing the
+  other's last result (50 ms old). `HandCamera.jsx` and `ml/extract_sequences.py` do the same, so training matches the camera.
+- **Needs:** run `extract_sequences.py` and `train.py` again after this change.
+
+## 7 Dec 2026: Vocabulary 59 -> 40 signs
+
+- **Removed:** awak, dia (not needed for the counter demo; saya is kept). The sentence code can still read them.
+- **Not added:** sore throat (sakit tekak) has no BIM sign, so it was dropped.
+- **Also removed:** stomach, ambulance, hungry, painful, difficult, afternoon, never, wrong, stop, register, pharmacy, leg, hand, when, what, where, back.
+- **Not recorded on purpose:** emergency (stays in the vocabulary; the model learns only the signs that have clips).
+- **To check:** the exact BIM signs and the Malay/English wording need a BIM teacher check before the final demo.

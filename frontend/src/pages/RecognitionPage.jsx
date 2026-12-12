@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import HandCamera from '../components/HandCamera'
 import { speak } from '../lib/speak'
 import { useCameras } from '../lib/cameras'
@@ -9,15 +9,21 @@ export const title = 'Recognition'
 export const order = 10
 
 // Module A (deaf user). Converted from the Stitch design.
-// The camera is the real <HandCamera />. The classifier is not trained yet, so the signed
-// words come from the shortcut / demo buttons (same ids the classifier will output later).
+// The camera is the real <HandCamera recognize />. When a trained model is in public/models/signova/
+// the signed words come from it (and the word is drawn on the camera picture). Until then, and as a
+// backup, the shortcut / demo buttons add the same word ids.
 // Header bar is part of this page. The hospital footer + emergency bar belong in Layout.jsx.
 
 // Words the patient can tap while the classifier is not ready.
-const SHORTCUTS = ['head', 'chest', 'stomach', 'back', 'hand', 'leg', 'repeat']
+const SHORTCUTS = ['head', 'chest', 'repeat']
 
 // Demo scripts: pressing "Sign next word" adds these one by one.
 const DEMOS = [
+  { en: 'I have an appointment', ms: 'Saya ada temu janji', words: ['saya', 'ada', 'appointment'] },
+  { en: 'Appointment in the morning', ms: 'Temu janji pada waktu pagi', words: ['saya', 'ada', 'appointment', 'morning'] },
+  { en: 'Pain in the chest', ms: 'Sakit dada', words: ['saya', 'pain', 'chest'] },
+  { en: 'Pain since last night', ms: 'Sakit sejak semalam', words: ['saya', 'pain', 'sejak', 'last_night'] },
+  { en: 'I need medicine', ms: 'Saya perlukan ubat', words: ['saya', 'perlu', 'medicine'] },
   { en: 'Pain + head + last night', ms: 'Sakit + kepala + semalam', words: ['pain', 'head', 'last_night'] },
   { en: 'Need water', ms: 'Perlu air', words: ['water'] },
   { en: 'Mixed order', ms: 'Susunan bercampur', words: ['last_night', 'head', 'pain'] },
@@ -30,15 +36,15 @@ const TEXT = {
     back: 'Back', module: 'Module A • Deaf user', ask: 'Ask the patient', queue: 'Queue calling', showSigns: 'Show signs',
     patientHeader: 'Patient signs response', staffHeader: 'Staff reply • live captions for patient', flashcards: 'Malay & BIM flashcards',
     responding: 'Responding to nurse', signing: (n) => `Signing • ${n} hand${n > 1 ? 's' : ''} detected`,
-    lowered: 'Hands lowered • sentence complete', idle: 'Show your hands to start signing',
+    lowered: 'Hands lowered • press “Make sentence” when you have signed all the words', idle: 'Show your hands to start signing',
     camera1: 'Camera tracking hands in real-time', camera2: 'Signs detected sequentially to form answer',
-    camera3: 'Lower hands to finish', numbers: 'numbers per frame for the classifier',
-    signedWords: 'Signed words', anyOrder: 'Any order works', noSigns: 'No signs yet. Sign to the camera, or tap a shortcut below.',
-    preview: 'Sentence preview', del: 'Delete last word', send: 'Sign & send to nurse',
+    camera3: 'Sign all the words, then press “Make sentence”', numbers: 'numbers per frame for the classifier',
+    signedWords: 'Signed words', anyOrder: 'Any order works • tap a word to delete it', noSigns: 'No signs yet. Sign to the camera.',
+    preview: 'Sentence preview', previewHint: 'Sign all the words first, then press “Make sentence”.', lines: 'Change the nurse’s line', tools: 'Demo & shortcuts (for testing)', makeSentence: 'Make sentence', del: 'Delete', send: 'Sign & send to nurse',
     shortcuts: 'Quick sign shortcuts • tap to add sign', mock: 'Prototype mock tap', demo: 'Demo', next: 'Sign next word',
     nurseSays: 'Nurse says', signsIn: 'Signs in this message', clip: 'sign clip',
     patientSigned: 'Patient signed • spoken to nurse', waiting: 'Waiting for the patient’s answer…',
-    staffType: 'Staff: speak or type', placeholder: 'Type here', sendBtn: 'Send',
+    staffType: 'Staff: speak or type', recommended: 'Recommended reply', recommendedWait: 'Appears when the patient sends a sign answer.', recommendedHint: 'Tap to send to the patient', notUnderstood: 'Could not understand', tryAgain: 'Try again', attempts: (n) => `Failed attempts: ${n} of 3`, failOk: 'No problems so far. 3 failed attempts will open the AAC board.', failWarn: (n) => `Sign was not picked up. ${n} more ${n > 1 ? 'fails' : 'fail'} and the AAC board opens.`, failBad: 'Opening the AAC board…', aacTitle: 'Signing is not working', aacText: 'Three tries did not work. Use the picture board (AAC) to talk instead.', aacOpen: 'Open AAC board', aacKeep: 'Keep signing', noMore: 'End of the usual conversation', placeholder: 'Type here', sendBtn: 'Send',
     aiActive: 'BIM AI Active', bimMode: 'BIM Mode', soon: 'Not built yet', mic: 'Microphone voice input',
     micSoon: 'Voice input not built yet', speechLang: 'Speech language', camera: 'Camera',
     camOff: 'Turn camera off', camOn: 'Turn camera on', cameraOff: 'Camera is off • you can still tap the shortcuts',
@@ -47,15 +53,15 @@ const TEXT = {
     back: 'Kembali', module: 'Modul A • Pengguna pekak', ask: 'Tanya pesakit', queue: 'Panggil giliran', showSigns: 'Papar isyarat',
     patientHeader: 'Jawapan isyarat pesakit', staffHeader: 'Balasan kakitangan • sari kata langsung untuk pesakit', flashcards: 'Kad isyarat BM & BIM',
     responding: 'Menjawab jururawat', signing: (n) => `Berisyarat • ${n} tangan dikesan`,
-    lowered: 'Tangan diturunkan • ayat selesai', idle: 'Tunjukkan tangan anda untuk mula berisyarat',
+    lowered: 'Tangan diturunkan • tekan “Bina ayat” selepas semua perkataan diisyaratkan', idle: 'Tunjukkan tangan anda untuk mula berisyarat',
     camera1: 'Kamera menjejak tangan serta-merta', camera2: 'Isyarat dikesan satu demi satu untuk membentuk jawapan',
-    camera3: 'Turunkan tangan untuk selesai', numbers: 'nombor setiap bingkai untuk pengelas',
-    signedWords: 'Perkataan isyarat', anyOrder: 'Susunan bebas', noSigns: 'Belum ada isyarat. Berisyarat ke kamera, atau tekan pintasan di bawah.',
-    preview: 'Pratonton ayat', del: 'Padam perkataan terakhir', send: 'Hantar jawapan kepada jururawat',
+    camera3: 'Isyaratkan semua perkataan, kemudian tekan “Bina ayat”', numbers: 'nombor setiap bingkai untuk pengelas',
+    signedWords: 'Perkataan isyarat', anyOrder: 'Susunan bebas • tekan perkataan untuk padam', noSigns: 'Belum ada isyarat. Berisyarat ke kamera.',
+    preview: 'Pratonton ayat', previewHint: 'Isyaratkan semua perkataan dahulu, kemudian tekan “Bina ayat”.', lines: 'Tukar ayat jururawat', tools: 'Demo & pintasan (untuk ujian)', makeSentence: 'Bina ayat', del: 'Padam', send: 'Hantar jawapan kepada jururawat',
     shortcuts: 'Pintasan isyarat pantas • tekan untuk tambah', mock: 'Sentuhan prototaip', demo: 'Demo', next: 'Isyarat perkataan seterusnya',
     nurseSays: 'Jururawat berkata', signsIn: 'Isyarat dalam mesej ini', clip: 'klip isyarat',
     patientSigned: 'Pesakit berisyarat • dibacakan kepada jururawat', waiting: 'Menunggu jawapan pesakit…',
-    staffType: 'Kakitangan: cakap atau taip', placeholder: 'Taip di sini', sendBtn: 'Hantar',
+    staffType: 'Kakitangan: cakap atau taip', recommended: 'Jawapan disyorkan', recommendedWait: 'Muncul apabila pesakit menghantar jawapan isyarat.', recommendedHint: 'Tekan untuk hantar kepada pesakit', notUnderstood: 'Tidak faham', tryAgain: 'Cuba lagi', attempts: (n) => `Percubaan gagal: ${n} daripada 3`, failOk: 'Tiada masalah. 3 percubaan gagal akan membuka papan AAC.', failWarn: (n) => `Isyarat tidak dikesan. ${n} lagi gagal dan papan AAC dibuka.`, failBad: 'Membuka papan AAC…', aacTitle: 'Isyarat tidak berjaya', aacText: 'Tiga percubaan tidak berjaya. Guna papan gambar (AAC) untuk berkomunikasi.', aacOpen: 'Buka papan AAC', aacKeep: 'Teruskan berisyarat', noMore: 'Tamat perbualan biasa', placeholder: 'Taip di sini', sendBtn: 'Hantar',
     aiActive: 'AI BIM Aktif', bimMode: 'Mod BIM', soon: 'Belum dibina', mic: 'Input suara mikrofon',
     micSoon: 'Input suara belum dibina', speechLang: 'Bahasa pertuturan', camera: 'Kamera',
     camOff: 'Matikan kamera', camOn: 'Hidupkan kamera', cameraOff: 'Kamera dimatikan • anda masih boleh guna pintasan',
@@ -63,12 +69,17 @@ const TEXT = {
 }
 
 // What the nurse can say. `signs` are placeholder glosses for the flashcards.
+// The counter conversation, in order. The page starts at the first line and, after the patient sends an answer,
+// moves on to the next line by itself. The nurse can still tap any line below to jump to it.
 const NURSE_PHRASES = [
-  { en: 'Where is the pain?', bm: 'Di mana sakit?', signs: ['SAKIT', 'MANA'] },
+  { en: 'Good morning. How can I help you?', bm: 'Selamat pagi. Apa yang boleh saya bantu?', signs: ['SELAMAT PAGI', 'APA', 'BOLEH', 'SAYA', 'BANTU'] },
+  { en: 'When is your appointment?', bm: 'Bila temu janji anda?', signs: ['BILA', 'TEMU JANJI', 'AWAK'] },
+  { en: 'What is the problem today?', bm: 'Apa masalah anda hari ini?', signs: ['APA', 'MASALAH', 'AWAK', 'HARI INI'] },
+  { en: 'Where is the pain?', bm: 'Di mana sakit?', signs: ['DI MANA', 'SAKIT'] },
   { en: 'Since when?', bm: 'Sejak bila?', signs: ['SEJAK', 'BILA'] },
-  { en: 'Do you have any allergies?', bm: 'Adakah anda mempunyai alahan?', signs: ['ADA', 'ALAHAN'] },
-  { en: 'The doctor will see you now', bm: 'Doktor akan berjumpa anda sekarang.', signs: ['DOKTOR', 'SEKARANG'] },
-  { en: 'Take this medicine after food', bm: 'Ambil ubat ini selepas makan.', signs: ['UBAT', 'MAKAN'] },
+  { en: 'The doctor will see you now', bm: 'Doktor akan berjumpa anda sekarang.', signs: ['DOKTOR', 'AKAN', 'JUMPA', 'AWAK', 'SEKARANG'] },
+  { en: 'Take this medicine after food', bm: 'Ambil ubat ini selepas makan.', signs: ['AMBIL', 'UBAT', 'INI', 'SELEPAS', 'MAKAN'] },
+  { en: 'Do you have any allergies?', bm: 'Adakah anda mempunyai alahan?', signs: ['ADA', 'AWAK', 'ALAHAN'] },
 ]
 
 const HAND_ICON_PATHS = [
@@ -76,23 +87,72 @@ const HAND_ICON_PATHS = [
   'M7 11.5V14m0-2.5V7a2 2 0 012-2 2 2 0 012 2v5m0-5V5a2 2 0 012-2 2 2 0 012 2v5m0-5V7a2 2 0 012-2 2 2 0 012 2v7',
 ]
 
-function SignChip({ id, ms }) {
-  const s = SIGNS[id]
-  const style = SLOT_STYLE[s.slot]
+// Shows how many signing attempts failed: 3 big dots that turn amber then red, with a clear message.
+// 0 = green "all good", 1-2 = amber warning, 3 = red (the AAC board is offered).
+function FailMeter({ fails, t }) {
+  const tone = fails === 0 ? 'ok' : fails < 3 ? 'warn' : 'bad'
+  const box = { ok: 'border-emerald-200 bg-emerald-50', warn: 'border-amber-300 bg-amber-50', bad: 'border-red-300 bg-red-50' }[tone]
+  const text = { ok: 'text-emerald-800', warn: 'text-amber-900', bad: 'text-red-800' }[tone]
+  const msg = fails === 0 ? t.failOk : fails < 3 ? t.failWarn(3 - fails) : t.failBad
   return (
-    <div className={`flex flex-col items-center rounded-xl border-2 px-3.5 py-1.5 ${style.box}`}>
-      <span className="text-sm font-extrabold tracking-wide text-slate-900">{(ms ? s.bm : s.en).toUpperCase()}</span>
-      <span className={`text-[10px] font-bold uppercase tracking-wider ${style.tag}`}>{ms ? style.ms : style.label}</span>
+    <div className={`flex items-center gap-3 rounded-xl border-2 px-3.5 py-2.5 ${box}`} role="status" aria-live="polite">
+      <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className={`flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-extrabold ${
+              i < fails ? (fails >= 3 ? 'border-red-600 bg-red-600 text-white' : 'border-amber-500 bg-amber-500 text-white') : 'border-slate-300 bg-white text-transparent'
+            }`}
+          >
+            {i < fails ? '✕' : '·'}
+          </span>
+        ))}
+      </div>
+      <div className="min-w-0">
+        <p className={`text-sm font-extrabold leading-tight ${text}`}>{t.attempts(fails)}</p>
+        <p className={`text-xs font-medium ${text} opacity-80`}>{msg}</p>
+      </div>
     </div>
   )
 }
 
-function SignClipCard({ gloss, index, label }) {
+// Tap a chip to delete that word (the small x shows it can be removed).
+function SignChip({ id, ms, onRemove, removeLabel }) {
+  const s = SIGNS[id]
+  const style = SLOT_STYLE[s.slot]
+  const name = ms ? s.bm : s.en
   return (
-    <div className="flex flex-1 flex-col items-center rounded-xl border border-amber-200 bg-white p-3 shadow-2xs">
-      <svg className="mb-1.5 h-8 w-8 text-teal-800" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
-        <path d={HAND_ICON_PATHS[index % 2]} strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+    <button
+      type="button"
+      onClick={onRemove}
+      title={`${removeLabel}: ${name}`}
+      aria-label={`${removeLabel}: ${name}`}
+      className={`group relative flex flex-col items-center rounded-xl border-2 px-3.5 py-1.5 transition hover:brightness-95 active:scale-95 focus:outline-none focus:ring-2 focus:ring-teal-500 ${style.box}`}
+    >
+      <span className="text-sm font-extrabold tracking-wide text-slate-900">{name.toUpperCase()}</span>
+      <span className={`text-[10px] font-bold uppercase tracking-wider ${style.tag}`}>{ms ? style.ms : style.label}</span>
+      <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-700 text-xs font-bold leading-none text-white shadow group-hover:bg-red-600" aria-hidden="true">×</span>
+    </button>
+  )
+}
+
+// Real BIM Sign Bank pictures live in public/signs/<gloss>.jpg (gloss in lowercase, spaces as _, e.g. temu_janji.jpg).
+// A word that has no picture yet shows the small hand icon instead.
+function SignClipCard({ gloss, index, label }) {
+  const [missing, setMissing] = useState(false)
+  const [wide, setWide] = useState(false) // two-step signs (a wide picture) get a wider card
+  const file = `${import.meta.env.BASE_URL}signs/${gloss.toLowerCase().replace(/\s+/g, '_')}.jpg`
+  return (
+    <div className={`flex flex-col items-center rounded-xl border border-amber-200 bg-white p-2.5 shadow-2xs ${wide ? 'min-w-[13rem] flex-[2]' : 'min-w-[6.5rem] flex-1'}`}>
+      {missing ? (
+        <div className="mb-1.5 flex h-28 w-full items-center justify-center">
+          <svg className="h-9 w-9 text-teal-800" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={HAND_ICON_PATHS[index % 2]} strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      ) : (
+        <img src={file} alt={`BIM sign: ${gloss}`} loading="lazy" onLoad={(e) => setWide(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight > 1.5)} onError={() => setMissing(true)} className="mb-1.5 h-28 w-full object-contain" />
+      )}
       <span className="text-xs font-extrabold tracking-wide text-slate-900">{gloss}</span>
       <span className="text-[10px] font-medium text-slate-400">{label}</span>
     </div>
@@ -128,7 +188,6 @@ export default function RecognitionPage() {
     }
   }
   const [handCount, setHandCount] = useState(0)
-  const [featureCount, setFeatureCount] = useState(0)
   const lastSeen = useRef(0)
   // Camera choice, remembered after refresh. '' = the browser's default camera.
   const { cameras, refresh: refreshCameras } = useCameras()
@@ -177,13 +236,18 @@ export default function RecognitionPage() {
   const [showSigns, setShowSigns] = useState(true)
   const [typed, setTyped] = useState('')
   const [lastReply, setLastReply] = useState(null) // what was spoken to the nurse
+  const [patientSent, setPatientSent] = useState(false) // true after the patient sends a sign answer; the recommended reply only appears then
 
-  const sentence = useMemo(() => buildSentence(words), [words])
+  // The sentence is only made when the patient says she is finished (a sentence needs ALL the signed words).
+  const [finished, setFinished] = useState(false)
+  const navigate = useNavigate()
+  const [fails, setFails] = useState(0) // failed attempts on the current question; 3 = go to the AAC board
+  const [aacOffer, setAacOffer] = useState(false)
+  const sentence = useMemo(() => (finished ? buildSentence(words) : null), [words, finished])
 
   // The camera only reports frames when a hand is visible, so treat "no frame for a moment" as hands lowered.
-  const onLandmarks = useCallback((features, hands) => {
+  const onLandmarks = useCallback((_features, hands) => {
     lastSeen.current = Date.now()
-    setFeatureCount(features.length)
     setHandCount(hands)
   }, [])
   useEffect(() => {
@@ -193,13 +257,44 @@ export default function RecognitionPage() {
     return () => clearInterval(t)
   }, [])
 
-  function addWord(id) {
+  // Automatic failure: hands are signing but NO word is picked up for MISS_MS. Each miss = one failed attempt (3 = AAC board).
+  // The clock restarts when a word is picked up, when the hands go down, and after each miss.
+  const MISS_MS = 6000
+  const missFrom = useRef(0) // when the current "signing without a result" stretch started (0 = not signing)
+  useEffect(() => {
+    const tick = setInterval(() => {
+      if (!cameraOn || aacOffer || finished) { missFrom.current = 0; return }
+      if (handCount === 0) { missFrom.current = 0; return }
+      const now = Date.now()
+      if (!missFrom.current) { missFrom.current = now; return }
+      if (now - missFrom.current > MISS_MS) {
+        missFrom.current = now
+        setFails((n) => {
+          const next = n + 1
+          if (next >= 3) setAacOffer(true)
+          return next
+        })
+      }
+    }, 500)
+    return () => clearInterval(tick)
+  }, [handCount, cameraOn, aacOffer, finished])
+
+  const addWord = useCallback((id) => {
+    missFrom.current = Date.now() // a word was picked up: restart the clock
+    setFails(0) // and the run of failures is broken
+    setFinished(false) // a new word means the sentence is not finished any more
     setWords((w) => (w.includes(id) ? w : [...w, id]))
+  }, [])
+
+  function removeWord(id) {
+    setFinished(false) // the sentence has to be made again without that word
+    setWords((w) => w.filter((x) => x !== id))
   }
 
   function pickDemo(i) {
     setDemo(i)
     setDemoStep(0)
+    setFinished(false)
     setWords([])
   }
 
@@ -210,10 +305,37 @@ export default function RecognitionPage() {
     setDemoStep(demoStep + 1)
   }
 
+  // A failed attempt = the patient taps "Try again" or the nurse taps "Could not understand".
+  // After 3 failed attempts the page offers the AAC board (the picture board).
+  function failAttempt() {
+    setFinished(false)
+    setWords([])
+    setDemoStep(0)
+    setFails((n) => {
+      const next = n + 1
+      if (next >= 3) setAacOffer(true)
+      return next
+    })
+  }
+
+  // The recommended reply = the next line of the counter conversation. The nurse sends it with one tap (nothing is sent by itself).
+  const nowAt = NURSE_PHRASES.indexOf(nurseMsg)
+  const recommended = nowAt >= 0 ? NURSE_PHRASES[nowAt + 1] : NURSE_PHRASES[0]
+
+  function sendNurseLine(p) {
+    setNurseMsg(p)
+    setPatientSent(false) // wait for the patient's next answer before recommending again
+    setFails(0)
+    setAacOffer(false)
+  }
+
   function sendToNurse() {
     if (!sentence) return
     speak(isMs ? sentence.bm : sentence.en, speakLang)
     setLastReply(sentence)
+    setPatientSent(true) // now the recommended reply is made
+    setFails(0)
+    setFinished(false)
     setWords([])
     setDemoStep(0)
   }
@@ -222,7 +344,7 @@ export default function RecognitionPage() {
     e.preventDefault()
     const text = typed.trim()
     if (!text) return
-    setNurseMsg({ en: text, bm: '', signs: [] })
+    sendNurseLine({ en: text, bm: '', signs: [] })
     setTyped('')
   }
 
@@ -239,55 +361,50 @@ export default function RecognitionPage() {
       : ''
 
   return (
-    // Breaks out of the centred menu column so the page uses the whole screen width (same idea as the AAC page).
-    <div className="relative left-1/2 flex w-[calc(100vw-2rem)] -translate-x-1/2 flex-col gap-4">
-      {/* Top bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
+    // Breaks out of the centred menu column, but stops at a comfortable width on very wide screens.
+    <div className="relative left-1/2 flex w-[min(calc(100vw-2rem),1360px)] -translate-x-1/2 flex-col gap-5">
+      {/* Header: one calm line */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link to="/" className="text-sm font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-900">
-            {t.back}
+            ← {t.back}
           </Link>
-          <span className="rounded-full bg-[#0D625B] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
-            {t.module}
-          </span>
+          <h1 className="text-lg font-extrabold tracking-tight text-slate-900">{t.module}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Not built yet: other use cases of the system */}
-          <button type="button" disabled title={t.soon} className="rounded-lg bg-[#E6F4F2] px-3 py-1.5 text-xs font-semibold text-teal-800 opacity-80">
+          <button type="button" disabled title={t.soon} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-400">
             {t.ask}
           </button>
-          <button type="button" disabled title={t.soon} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 opacity-80">
+          <button type="button" disabled title={t.soon} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-400">
             {t.queue}
           </button>
-
           <button
             type="button"
             role="switch"
             aria-checked={showSigns}
             onClick={() => setShowSigns((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-full border-2 border-teal-800 bg-[#E6F4F2] px-3 py-1 text-xs font-semibold text-teal-900 shadow-xs"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs"
           >
-            <span className={`relative inline-flex h-4 w-7 rounded-full transition ${showSigns ? 'bg-teal-800' : 'bg-slate-300'}`}>
+            <span className={`relative inline-flex h-4 w-7 rounded-full transition ${showSigns ? 'bg-teal-700' : 'bg-slate-300'}`}>
               <span className={`inline-block h-3 w-3 translate-y-0.5 rounded-full bg-white transition ${showSigns ? 'translate-x-3.5' : 'translate-x-0.5'}`} />
             </span>
             <span>{t.showSigns}</span>
           </button>
-
-          <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold" role="group" aria-label={t.speechLang}>
+          <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-semibold shadow-xs" role="group" aria-label={t.speechLang}>
             {[['en-US', 'EN'], ['ms-MY', 'BM']].map(([code, label]) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => setLang(code)}
                 aria-pressed={lang === code}
-                className={`rounded-md px-2.5 py-1 transition ${lang === code ? 'bg-white text-teal-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
+                className={`rounded-md px-2.5 py-1 transition ${lang === code ? 'bg-teal-700 text-white' : 'text-slate-500 hover:text-slate-800'}`}
               >
                 {label}
               </button>
             ))}
           </div>
         </div>
-      </div>
+      </header>
 
       {voiceNote && (
         <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-900">
@@ -295,59 +412,41 @@ export default function RecognitionPage() {
         </p>
       )}
 
-      <div className="grid w-full grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        {/* CAMERA zone */}
-        <div className="flex flex-col gap-3.5 lg:col-span-7 lg:col-start-1 lg:row-start-1 2xl:col-span-5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-600">
+      <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        {/* ============ LEFT: the patient ============ */}
+        <section className="flex flex-col gap-4 lg:col-span-7">
+          <h2 className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500">
             <span>{t.patientHeader}</span>
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">{t.aiActive}</span>
-          </div>
-
-          {/* What the nurse asked */}
-          <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-amber-200 bg-amber-50 p-3 shadow-xs">
-            <div className="flex items-center gap-2.5">
-              <span className="text-base leading-none">💬</span>
-              <div>
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-amber-800">{t.responding}</span>
-                <span className="block text-sm font-extrabold leading-tight text-slate-900">
-                  “{main(nurseMsg) || nurseMsg.en}”
-                </span>
-              </div>
-            </div>
-            <span className="shrink-0 rounded-lg bg-amber-200/80 px-2.5 py-1 text-xs font-bold text-amber-900">{t.bimMode}</span>
-          </div>
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold normal-case tracking-normal text-emerald-700">{t.aiActive}</span>
+          </h2>
 
           {/* Camera */}
-          <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-md">
+          <div className="relative overflow-hidden rounded-2xl bg-slate-900 shadow-sm">
             <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2">
-              <span className="pointer-events-auto inline-flex items-center rounded-full border border-teal-400/40 bg-teal-900/90 px-3 py-1 text-xs font-semibold text-teal-200 shadow backdrop-blur-sm">
+              <span className="pointer-events-auto inline-flex items-center rounded-full bg-slate-950/70 px-3 py-1 text-xs font-semibold text-teal-200 backdrop-blur-sm">
                 {handStatus}
               </span>
               <div className="pointer-events-auto flex flex-wrap items-center gap-2">
                 {cameras.length > 1 && (
-                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
-                    <span>📷 {t.camera}</span>
-                    <select
-                      value={selectedCamera}
-                      onChange={(e) => chooseCamera(e.target.value)}
-                      className="max-w-56 truncate rounded-lg border border-slate-600 bg-slate-900/90 px-2 py-1 text-xs font-semibold text-slate-100 shadow backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
-                    >
-                      {cameras.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <select
+                    value={selectedCamera}
+                    onChange={(e) => chooseCamera(e.target.value)}
+                    aria-label={t.camera}
+                    className="max-w-48 truncate rounded-lg bg-slate-950/70 px-2 py-1 text-xs font-semibold text-slate-100 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+                  >
+                    {cameras.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
                 )}
                 <button
                   type="button"
                   onClick={() => setCameraOn((on) => !on)}
                   aria-pressed={cameraOn}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold shadow backdrop-blur-sm transition focus:outline-none focus:ring-2 focus:ring-teal-400 ${
-                    cameraOn
-                      ? 'border-slate-600 bg-slate-900/90 text-slate-100 hover:bg-slate-800'
-                      : 'border-teal-300 bg-teal-600 text-white hover:bg-teal-500'
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold backdrop-blur-sm transition focus:outline-none focus:ring-2 focus:ring-teal-400 ${
+                    cameraOn ? 'bg-slate-950/70 text-slate-100 hover:bg-slate-950' : 'bg-teal-600 text-white hover:bg-teal-500'
                   }`}
                 >
                   <span className={`h-2 w-2 rounded-full ${cameraOn ? 'bg-emerald-400' : 'bg-red-400'}`} />
@@ -355,166 +454,135 @@ export default function RecognitionPage() {
                 </button>
               </div>
             </div>
-            {/* HandCamera is used as it is. These classes only make it fill this dark box. */}
-            <div className="[&>div]:max-w-none [&>div>div]:mx-auto [&>div>div]:w-[min(100%,calc(52dvh*1.3333))] [&_p]:pb-3 [&_p]:text-slate-300">
-              <HandCamera onLandmarks={onLandmarks} lang={isMs ? 'ms' : 'en'} deviceId={cameraId || undefined} onStream={onStream} enabled={cameraOn} />
+            {/* HandCamera is used as it is. These classes only make it fill this box. */}
+            <div className="pt-12 [&>div]:max-w-none [&>div>div]:mx-auto [&>div>div]:w-[min(100%,calc(44dvh*1.3333))] [&_p]:pb-3 [&_p]:text-slate-300">
+              <HandCamera onLandmarks={onLandmarks} lang={isMs ? 'ms' : 'en'} deviceId={cameraId || undefined} onStream={onStream} enabled={cameraOn} recognize onSign={addWord} />
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-slate-800 bg-slate-900/80 px-4 py-2 text-xs font-medium text-slate-300">
-              <span>📹 {t.camera1}</span>
-              <span className="hidden text-slate-500 sm:inline">•</span>
-              <span>{t.camera2}</span>
-              <span className="hidden text-slate-500 sm:inline">•</span>
-              <span className="font-semibold text-teal-300">{t.camera3}</span>
-              {featureCount > 0 && (
-                <>
-                  <span className="hidden text-slate-500 sm:inline">•</span>
-                  <span className="text-slate-400">{featureCount} {t.numbers}</span>
-                </>
-              )}
-            </div>
+            <p className="border-t border-white/10 px-4 py-2 text-center text-xs font-medium text-teal-300">{t.camera3}</p>
           </div>
 
-        </div>
-
-        {/* SIGNED WORDS zone: under the camera on laptops, its own column on very wide screens */}
-        <div className="flex flex-col gap-3.5 lg:col-span-7 lg:col-start-1 lg:row-start-2 2xl:col-span-4 2xl:col-start-6 2xl:row-start-1">
-          {/* Signed words + sentence */}
-          <div className="space-y-3 rounded-2xl border-2 border-teal-800/40 bg-white p-4 shadow-xs">
+          {/* The patient's answer */}
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wide text-teal-900">{t.signedWords}</span>
-              <span className="text-xs font-medium text-slate-400">{t.anyOrder}</span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">{t.signedWords}</h3>
+              <span className="text-xs text-slate-400">{t.anyOrder}</span>
             </div>
+            {fails > 0 && <FailMeter fails={fails} t={t} />}
             <div className="flex min-h-12 flex-wrap items-center gap-2">
               {words.length === 0 && <span className="text-sm text-slate-400">{t.noSigns}</span>}
-              {words.map((id) => <SignChip key={id} id={id} ms={isMs} />)}
+              {words.map((id) => <SignChip key={id} id={id} ms={isMs} removeLabel={t.del} onRemove={() => removeWord(id)} />)}
             </div>
 
-            <div className="space-y-0.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="rounded-xl bg-slate-50 px-4 py-3">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{t.preview}</p>
               {sentence ? (
                 <>
-                  <h4 className="text-lg font-extrabold text-slate-900 sm:text-xl">{main(sentence)}</h4>
-                  <p className="text-xs font-medium text-slate-600 sm:text-sm">{second(sentence)}</p>
+                  <p className="mt-1 text-xl font-extrabold text-slate-900">{main(sentence)}</p>
+                  <p className="text-sm font-medium text-slate-500">{second(sentence)}</p>
                 </>
               ) : (
-                <h4 className="text-lg font-extrabold text-slate-300 sm:text-xl">…</h4>
+                <p className="mt-1 text-sm font-medium text-slate-400">{words.length ? t.previewHint : '…'}</p>
               )}
             </div>
 
-            <div className="flex items-center gap-3 pt-1">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[auto_auto_1fr]">
               <button
                 type="button"
-                onClick={() => setWords((w) => w.slice(0, -1))}
+                onClick={failAttempt}
                 disabled={words.length === 0}
-                className="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:opacity-40 sm:text-sm"
+                className="rounded-xl border border-amber-400 px-4 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-50 active:scale-95 disabled:opacity-40"
               >
-                {t.del}
+                {t.tryAgain}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFinished(true)}
+                disabled={words.length === 0 || finished}
+                className="rounded-xl border-2 border-teal-700 px-4 py-2.5 text-sm font-bold text-teal-800 transition hover:bg-teal-50 active:scale-95 disabled:opacity-40"
+              >
+                {t.makeSentence}
               </button>
               <button
                 type="button"
                 onClick={sendToNurse}
                 disabled={!sentence}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0D625B] px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-teal-900 active:scale-95 disabled:opacity-40 sm:text-sm"
+                className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 active:scale-95 disabled:opacity-40 sm:col-span-1"
               >
-                <span>🔊</span>
+                <span aria-hidden="true">🔊</span>
                 <span>{t.send}</span>
               </button>
             </div>
           </div>
+        </section>
 
-          {/* Shortcuts */}
-          <div className="space-y-2 rounded-2xl border border-dashed border-teal-700/50 bg-white p-3.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-teal-950">{t.shortcuts}</span>
-              <span className="text-[11px] text-slate-400">{t.mock}</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {SHORTCUTS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => addWord(id)}
-                  className="rounded-xl border border-teal-700 bg-[#E6F4F2] px-3 py-1.5 text-left transition hover:bg-teal-100"
-                >
-                  <span className="block text-xs font-extrabold text-slate-900">{(isMs ? SIGNS[id].bm : SIGNS[id].en).toUpperCase()}</span>
-                  <span className="block text-[10px] text-slate-500">{isMs ? SIGNS[id].en : SIGNS[id].bm}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Demo */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-[11px] font-bold uppercase text-slate-400">{t.demo}</span>
-              {DEMOS.map((d, i) => (
-                <button
-                  key={d.en}
-                  type="button"
-                  onClick={() => pickDemo(i)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                    demo === i ? 'bg-[#0D625B] text-white shadow-xs' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {d[isMs ? 'ms' : 'en']}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={signNextWord}
-              disabled={demoStep >= DEMOS[demo].words.length}
-              className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-40"
-            >
-              {t.next}
-            </button>
-          </div>
-        </div>
-
-        {/* STAFF zone */}
-        <div className="flex flex-col gap-4 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 2xl:col-span-3 2xl:col-start-10 2xl:row-span-1">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-600">
+        {/* ============ RIGHT: the nurse ============ */}
+        <section className="flex flex-col gap-4 lg:col-span-5">
+          <h2 className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500">
             <span>{t.staffHeader}</span>
-            <span className="text-[11px] font-semibold text-teal-800">{t.flashcards}</span>
-          </div>
+          </h2>
 
-          <div className="space-y-3 rounded-2xl border-2 border-[#EAB308]/60 bg-[#FFFDF4] p-5 shadow-sm">
+          <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
             <p className="text-xs font-bold uppercase tracking-wider text-amber-700">{t.nurseSays}</p>
-            <div className="space-y-0.5">
-              <h3 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{main(nurseMsg) || nurseMsg.en}</h3>
-              {second(nurseMsg) && main(nurseMsg) && <p className="text-sm font-semibold text-slate-600 sm:text-base">{second(nurseMsg)}</p>}
+            <div className="space-y-1">
+              <p className="text-2xl font-extrabold leading-snug tracking-tight text-slate-900 sm:text-3xl">{main(nurseMsg) || nurseMsg.en}</p>
+              {second(nurseMsg) && main(nurseMsg) && <p className="text-sm font-medium text-slate-600">{second(nurseMsg)}</p>}
             </div>
             {showSigns && nurseMsg.signs.length > 0 && (
-              <div className="space-y-2 border-t border-amber-200/70 pt-2">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-amber-900/70">{t.signsIn}</p>
-                <div className="flex items-center gap-3">
+              <div className="space-y-2 border-t border-amber-200/80 pt-3">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800/70">{t.signsIn}</p>
+                <div className="flex flex-wrap items-stretch gap-2.5">
                   {nurseMsg.signs.map((g, i) => <SignClipCard key={g} gloss={g} index={i} label={t.clip} />)}
                 </div>
               </div>
             )}
           </div>
 
-          <div className="space-y-1 rounded-2xl bg-[#0D625B] p-4 text-white shadow-md">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-teal-200">{t.patientSigned}</p>
+          <div className="rounded-2xl bg-teal-800 p-5 text-white shadow-sm">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-teal-200">{t.patientSigned}</p>
             {lastReply ? (
               <>
-                <h4 className="text-2xl font-extrabold tracking-tight">{main(lastReply)}</h4>
+                <p className="mt-1 text-2xl font-extrabold tracking-tight">{main(lastReply)}</p>
                 <p className="text-sm text-teal-100">{second(lastReply)}</p>
               </>
             ) : (
-              <h4 className="text-lg font-bold text-teal-100/80">{t.waiting}</h4>
+              <p className="mt-1 text-lg font-semibold text-teal-100/80">{t.waiting}</p>
             )}
           </div>
 
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-xs font-bold text-slate-600">{t.staffType}</p>
+            {!patientSent ? (
+              <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">{t.recommended}</span>
+                <span className="block text-sm font-medium text-slate-500">{t.recommendedWait}</span>
+              </div>
+            ) : recommended ? (
+              <button
+                type="button"
+                onClick={() => sendNurseLine(recommended)}
+                className="w-full rounded-xl border-2 border-teal-700 bg-teal-50 px-4 py-3 text-left transition hover:bg-teal-100 active:scale-[0.99]"
+              >
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-teal-700">{t.recommended} • {t.recommendedHint}</span>
+                <span className="block text-base font-extrabold text-slate-900">{main(recommended)}</span>
+                <span className="block text-xs font-medium text-slate-500">{second(recommended)}</span>
+              </button>
+            ) : (
+              <p className="text-xs font-medium text-slate-400">{t.noMore}</p>
+            )}
+            <FailMeter fails={fails} t={t} />
+            <button
+              type="button"
+              onClick={failAttempt}
+              className="w-full rounded-xl border-2 border-amber-400 bg-white px-3 py-2 text-sm font-bold text-amber-800 transition hover:bg-amber-50 active:scale-[0.99]"
+            >
+              {t.notUnderstood}
+            </button>
             <form onSubmit={sendNurseText} className="flex items-center gap-2">
               <button
                 type="button"
                 disabled
                 title={t.micSoon}
                 aria-label={t.mic}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E6F4F2] text-teal-800 opacity-80"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 opacity-80"
               >
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" strokeLinecap="round" strokeLinejoin="round" />
@@ -523,28 +591,100 @@ export default function RecognitionPage() {
               <input
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
-                placeholder={t.placeholder}
-                className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+                placeholder={t.staffType}
+                aria-label={t.staffType}
+                className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
-              <button type="submit" className="rounded-xl bg-[#0D625B] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-teal-900 sm:text-sm">
+              <button type="submit" className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-800">
                 {t.sendBtn}
               </button>
             </form>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {NURSE_PHRASES.map((p) => (
+
+            <details className="group">
+              <summary className="cursor-pointer select-none text-xs font-semibold text-slate-500 hover:text-slate-800">{t.lines}</summary>
+              <div className="flex flex-wrap gap-1.5 pt-2.5">
+                {NURSE_PHRASES.map((p) => (
+                  <button
+                    key={p.en}
+                    type="button"
+                    onClick={() => sendNurseLine(p)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                      nurseMsg === p ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {isMs ? p.bm : p.en}
+                  </button>
+                ))}
+              </div>
+            </details>
+          </div>
+
+          {/* Testing tools: tucked away so the page stays calm */}
+          <details className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4">
+            <summary className="cursor-pointer select-none text-xs font-semibold text-slate-500 hover:text-slate-800">{t.tools}</summary>
+            <div className="space-y-4 pt-3">
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t.shortcuts}</p>
+                <div className="flex flex-wrap gap-2">
+                  {SHORTCUTS.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => addWord(id)}
+                      className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-left transition hover:border-teal-700 hover:bg-teal-50"
+                    >
+                      <span className="block text-xs font-extrabold text-slate-900">{(isMs ? SIGNS[id].bm : SIGNS[id].en).toUpperCase()}</span>
+                      <span className="block text-[10px] text-slate-500">{isMs ? SIGNS[id].en : SIGNS[id].bm}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-2 border-t border-slate-200 pt-3">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{t.demo}</p>
+                <div className="flex flex-wrap gap-2">
+                  {DEMOS.map((d, i) => (
+                    <button
+                      key={d.en}
+                      type="button"
+                      onClick={() => pickDemo(i)}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                        demo === i ? 'bg-teal-700 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {d[isMs ? 'ms' : 'en']}
+                    </button>
+                  ))}
+                </div>
                 <button
-                  key={p.en}
                   type="button"
-                  onClick={() => setNurseMsg(p)}
-                  className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-200"
+                  onClick={signNextWord}
+                  disabled={demoStep >= DEMOS[demo].words.length}
+                  className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-40"
                 >
-                  {isMs ? p.bm : p.en}
+                  {t.next}
                 </button>
-              ))}
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      {aacOffer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+            <h3 className="text-xl font-extrabold text-slate-900">{t.aacTitle}</h3>
+            <p className="text-sm font-medium text-slate-600">{t.aacText}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => navigate('/aac')} className="flex-1 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800">
+                {t.aacOpen}
+              </button>
+              <button type="button" onClick={() => { setAacOffer(false); setFails(0) }} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                {t.aacKeep}
+              </button>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
