@@ -39,12 +39,12 @@ const TEXT = {
     lowered: 'Hands lowered • press “Make sentence” when you have signed all the words', idle: 'Show your hands to start signing',
     camera1: 'Camera tracking hands in real-time', camera2: 'Signs detected sequentially to form answer',
     camera3: 'Sign all the words, then press “Make sentence”', numbers: 'numbers per frame for the classifier',
-    signedWords: 'Signed words', anyOrder: 'Any order works', noSigns: 'No signs yet. Sign to the camera.',
-    preview: 'Sentence preview', previewHint: 'Sign all the words first, then press “Make sentence”.', lines: 'Change the nurse’s line', tools: 'Demo & shortcuts (for testing)', makeSentence: 'Make sentence', del: 'Delete last word', send: 'Sign & send to nurse',
+    signedWords: 'Signed words', anyOrder: 'Any order works • tap a word to delete it', noSigns: 'No signs yet. Sign to the camera.',
+    preview: 'Sentence preview', previewHint: 'Sign all the words first, then press “Make sentence”.', lines: 'Change the nurse’s line', tools: 'Demo & shortcuts (for testing)', makeSentence: 'Make sentence', del: 'Delete', send: 'Sign & send to nurse',
     shortcuts: 'Quick sign shortcuts • tap to add sign', mock: 'Prototype mock tap', demo: 'Demo', next: 'Sign next word',
     nurseSays: 'Nurse says', signsIn: 'Signs in this message', clip: 'sign clip',
     patientSigned: 'Patient signed • spoken to nurse', waiting: 'Waiting for the patient’s answer…',
-    staffType: 'Staff: speak or type', recommended: 'Recommended reply', recommendedHint: 'Tap to send to the patient', notUnderstood: 'Could not understand', tryAgain: 'Try again', attempts: (n) => `Failed attempts: ${n} of 3`, aacTitle: 'Signing is not working', aacText: 'Three tries did not work. Use the picture board (AAC) to talk instead.', aacOpen: 'Open AAC board', aacKeep: 'Keep signing', noMore: 'End of the usual conversation', placeholder: 'Type here', sendBtn: 'Send',
+    staffType: 'Staff: speak or type', recommended: 'Recommended reply', recommendedWait: 'Appears when the patient sends a sign answer.', recommendedHint: 'Tap to send to the patient', notUnderstood: 'Could not understand', tryAgain: 'Try again', attempts: (n) => `Failed attempts: ${n} of 3`, failOk: 'No problems so far. 3 failed attempts will open the AAC board.', failWarn: (n) => `Sign was not picked up. ${n} more ${n > 1 ? 'fails' : 'fail'} and the AAC board opens.`, failBad: 'Opening the AAC board…', aacTitle: 'Signing is not working', aacText: 'Three tries did not work. Use the picture board (AAC) to talk instead.', aacOpen: 'Open AAC board', aacKeep: 'Keep signing', noMore: 'End of the usual conversation', placeholder: 'Type here', sendBtn: 'Send',
     aiActive: 'BIM AI Active', bimMode: 'BIM Mode', soon: 'Not built yet', mic: 'Microphone voice input',
     micSoon: 'Voice input not built yet', speechLang: 'Speech language', camera: 'Camera',
     camOff: 'Turn camera off', camOn: 'Turn camera on', cameraOff: 'Camera is off • you can still tap the shortcuts',
@@ -56,12 +56,12 @@ const TEXT = {
     lowered: 'Tangan diturunkan • tekan “Bina ayat” selepas semua perkataan diisyaratkan', idle: 'Tunjukkan tangan anda untuk mula berisyarat',
     camera1: 'Kamera menjejak tangan serta-merta', camera2: 'Isyarat dikesan satu demi satu untuk membentuk jawapan',
     camera3: 'Isyaratkan semua perkataan, kemudian tekan “Bina ayat”', numbers: 'nombor setiap bingkai untuk pengelas',
-    signedWords: 'Perkataan isyarat', anyOrder: 'Susunan bebas', noSigns: 'Belum ada isyarat. Berisyarat ke kamera.',
-    preview: 'Pratonton ayat', previewHint: 'Isyaratkan semua perkataan dahulu, kemudian tekan “Bina ayat”.', lines: 'Tukar ayat jururawat', tools: 'Demo & pintasan (untuk ujian)', makeSentence: 'Bina ayat', del: 'Padam perkataan terakhir', send: 'Hantar jawapan kepada jururawat',
+    signedWords: 'Perkataan isyarat', anyOrder: 'Susunan bebas • tekan perkataan untuk padam', noSigns: 'Belum ada isyarat. Berisyarat ke kamera.',
+    preview: 'Pratonton ayat', previewHint: 'Isyaratkan semua perkataan dahulu, kemudian tekan “Bina ayat”.', lines: 'Tukar ayat jururawat', tools: 'Demo & pintasan (untuk ujian)', makeSentence: 'Bina ayat', del: 'Padam', send: 'Hantar jawapan kepada jururawat',
     shortcuts: 'Pintasan isyarat pantas • tekan untuk tambah', mock: 'Sentuhan prototaip', demo: 'Demo', next: 'Isyarat perkataan seterusnya',
     nurseSays: 'Jururawat berkata', signsIn: 'Isyarat dalam mesej ini', clip: 'klip isyarat',
     patientSigned: 'Pesakit berisyarat • dibacakan kepada jururawat', waiting: 'Menunggu jawapan pesakit…',
-    staffType: 'Kakitangan: cakap atau taip', recommended: 'Jawapan disyorkan', recommendedHint: 'Tekan untuk hantar kepada pesakit', notUnderstood: 'Tidak faham', tryAgain: 'Cuba lagi', attempts: (n) => `Percubaan gagal: ${n} daripada 3`, aacTitle: 'Isyarat tidak berjaya', aacText: 'Tiga percubaan tidak berjaya. Guna papan gambar (AAC) untuk berkomunikasi.', aacOpen: 'Buka papan AAC', aacKeep: 'Teruskan berisyarat', noMore: 'Tamat perbualan biasa', placeholder: 'Taip di sini', sendBtn: 'Hantar',
+    staffType: 'Kakitangan: cakap atau taip', recommended: 'Jawapan disyorkan', recommendedWait: 'Muncul apabila pesakit menghantar jawapan isyarat.', recommendedHint: 'Tekan untuk hantar kepada pesakit', notUnderstood: 'Tidak faham', tryAgain: 'Cuba lagi', attempts: (n) => `Percubaan gagal: ${n} daripada 3`, failOk: 'Tiada masalah. 3 percubaan gagal akan membuka papan AAC.', failWarn: (n) => `Isyarat tidak dikesan. ${n} lagi gagal dan papan AAC dibuka.`, failBad: 'Membuka papan AAC…', aacTitle: 'Isyarat tidak berjaya', aacText: 'Tiga percubaan tidak berjaya. Guna papan gambar (AAC) untuk berkomunikasi.', aacOpen: 'Buka papan AAC', aacKeep: 'Teruskan berisyarat', noMore: 'Tamat perbualan biasa', placeholder: 'Taip di sini', sendBtn: 'Hantar',
     aiActive: 'AI BIM Aktif', bimMode: 'Mod BIM', soon: 'Belum dibina', mic: 'Input suara mikrofon',
     micSoon: 'Input suara belum dibina', speechLang: 'Bahasa pertuturan', camera: 'Kamera',
     camOff: 'Matikan kamera', camOn: 'Hidupkan kamera', cameraOff: 'Kamera dimatikan • anda masih boleh guna pintasan',
@@ -72,15 +72,14 @@ const TEXT = {
 // The counter conversation, in order. The page starts at the first line and, after the patient sends an answer,
 // moves on to the next line by itself. The nurse can still tap any line below to jump to it.
 const NURSE_PHRASES = [
-  { en: 'Good morning. How can I help you?', bm: 'Selamat pagi. Apa yang boleh saya bantu?', signs: ['PAGI', 'BANTU'] },
-  { en: 'What time is your appointment?', bm: 'Pukul berapa temu janji anda?', signs: ['TEMU JANJI', 'BILA'] },
-  { en: 'What is the problem today?', bm: 'Apa masalah anda hari ini?', signs: ['APA', 'SAKIT'] },
-  { en: 'Where is the pain?', bm: 'Di mana sakit?', signs: ['SAKIT', 'MANA'] },
+  { en: 'Good morning. How can I help you?', bm: 'Selamat pagi. Apa yang boleh saya bantu?', signs: ['SELAMAT PAGI', 'APA', 'BOLEH', 'SAYA', 'BANTU'] },
+  { en: 'When is your appointment?', bm: 'Bila temu janji anda?', signs: ['BILA', 'TEMU JANJI', 'AWAK'] },
+  { en: 'What is the problem today?', bm: 'Apa masalah anda hari ini?', signs: ['APA', 'MASALAH', 'AWAK', 'HARI INI'] },
+  { en: 'Where is the pain?', bm: 'Di mana sakit?', signs: ['DI MANA', 'SAKIT'] },
   { en: 'Since when?', bm: 'Sejak bila?', signs: ['SEJAK', 'BILA'] },
-  { en: 'Do you need medicine?', bm: 'Adakah anda perlukan ubat?', signs: ['AWAK', 'PERLU', 'UBAT'] },
-  { en: 'The doctor will see you now', bm: 'Doktor akan berjumpa anda sekarang.', signs: ['DOKTOR', 'SEKARANG'] },
-  { en: 'Take this medicine after food', bm: 'Ambil ubat ini selepas makan.', signs: ['UBAT', 'MAKAN'] },
-  { en: 'Do you have any allergies?', bm: 'Adakah anda mempunyai alahan?', signs: ['ADA', 'ALAHAN'] },
+  { en: 'The doctor will see you now', bm: 'Doktor akan berjumpa anda sekarang.', signs: ['DOKTOR', 'AKAN', 'JUMPA', 'AWAK', 'SEKARANG'] },
+  { en: 'Take this medicine after food', bm: 'Ambil ubat ini selepas makan.', signs: ['AMBIL', 'UBAT', 'INI', 'SELEPAS', 'MAKAN'] },
+  { en: 'Do you have any allergies?', bm: 'Adakah anda mempunyai alahan?', signs: ['ADA', 'AWAK', 'ALAHAN'] },
 ]
 
 const HAND_ICON_PATHS = [
@@ -88,23 +87,72 @@ const HAND_ICON_PATHS = [
   'M7 11.5V14m0-2.5V7a2 2 0 012-2 2 2 0 012 2v5m0-5V5a2 2 0 012-2 2 2 0 012 2v5m0-5V7a2 2 0 012-2 2 2 0 012 2v7',
 ]
 
-function SignChip({ id, ms }) {
-  const s = SIGNS[id]
-  const style = SLOT_STYLE[s.slot]
+// Shows how many signing attempts failed: 3 big dots that turn amber then red, with a clear message.
+// 0 = green "all good", 1-2 = amber warning, 3 = red (the AAC board is offered).
+function FailMeter({ fails, t }) {
+  const tone = fails === 0 ? 'ok' : fails < 3 ? 'warn' : 'bad'
+  const box = { ok: 'border-emerald-200 bg-emerald-50', warn: 'border-amber-300 bg-amber-50', bad: 'border-red-300 bg-red-50' }[tone]
+  const text = { ok: 'text-emerald-800', warn: 'text-amber-900', bad: 'text-red-800' }[tone]
+  const msg = fails === 0 ? t.failOk : fails < 3 ? t.failWarn(3 - fails) : t.failBad
   return (
-    <div className={`flex flex-col items-center rounded-xl border-2 px-3.5 py-1.5 ${style.box}`}>
-      <span className="text-sm font-extrabold tracking-wide text-slate-900">{(ms ? s.bm : s.en).toUpperCase()}</span>
-      <span className={`text-[10px] font-bold uppercase tracking-wider ${style.tag}`}>{ms ? style.ms : style.label}</span>
+    <div className={`flex items-center gap-3 rounded-xl border-2 px-3.5 py-2.5 ${box}`} role="status" aria-live="polite">
+      <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className={`flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-extrabold ${
+              i < fails ? (fails >= 3 ? 'border-red-600 bg-red-600 text-white' : 'border-amber-500 bg-amber-500 text-white') : 'border-slate-300 bg-white text-transparent'
+            }`}
+          >
+            {i < fails ? '✕' : '·'}
+          </span>
+        ))}
+      </div>
+      <div className="min-w-0">
+        <p className={`text-sm font-extrabold leading-tight ${text}`}>{t.attempts(fails)}</p>
+        <p className={`text-xs font-medium ${text} opacity-80`}>{msg}</p>
+      </div>
     </div>
   )
 }
 
-function SignClipCard({ gloss, index, label }) {
+// Tap a chip to delete that word (the small x shows it can be removed).
+function SignChip({ id, ms, onRemove, removeLabel }) {
+  const s = SIGNS[id]
+  const style = SLOT_STYLE[s.slot]
+  const name = ms ? s.bm : s.en
   return (
-    <div className="flex flex-1 flex-col items-center rounded-xl border border-amber-200 bg-white p-3 shadow-2xs">
-      <svg className="mb-1.5 h-8 w-8 text-teal-800" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
-        <path d={HAND_ICON_PATHS[index % 2]} strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+    <button
+      type="button"
+      onClick={onRemove}
+      title={`${removeLabel}: ${name}`}
+      aria-label={`${removeLabel}: ${name}`}
+      className={`group relative flex flex-col items-center rounded-xl border-2 px-3.5 py-1.5 transition hover:brightness-95 active:scale-95 focus:outline-none focus:ring-2 focus:ring-teal-500 ${style.box}`}
+    >
+      <span className="text-sm font-extrabold tracking-wide text-slate-900">{name.toUpperCase()}</span>
+      <span className={`text-[10px] font-bold uppercase tracking-wider ${style.tag}`}>{ms ? style.ms : style.label}</span>
+      <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-700 text-xs font-bold leading-none text-white shadow group-hover:bg-red-600" aria-hidden="true">×</span>
+    </button>
+  )
+}
+
+// Real BIM Sign Bank pictures live in public/signs/<gloss>.jpg (gloss in lowercase, spaces as _, e.g. temu_janji.jpg).
+// A word that has no picture yet shows the small hand icon instead.
+function SignClipCard({ gloss, index, label }) {
+  const [missing, setMissing] = useState(false)
+  const [wide, setWide] = useState(false) // two-step signs (a wide picture) get a wider card
+  const file = `${import.meta.env.BASE_URL}signs/${gloss.toLowerCase().replace(/\s+/g, '_')}.jpg`
+  return (
+    <div className={`flex flex-col items-center rounded-xl border border-amber-200 bg-white p-2.5 shadow-2xs ${wide ? 'min-w-[13rem] flex-[2]' : 'min-w-[6.5rem] flex-1'}`}>
+      {missing ? (
+        <div className="mb-1.5 flex h-28 w-full items-center justify-center">
+          <svg className="h-9 w-9 text-teal-800" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={HAND_ICON_PATHS[index % 2]} strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      ) : (
+        <img src={file} alt={`BIM sign: ${gloss}`} loading="lazy" onLoad={(e) => setWide(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight > 1.5)} onError={() => setMissing(true)} className="mb-1.5 h-28 w-full object-contain" />
+      )}
       <span className="text-xs font-extrabold tracking-wide text-slate-900">{gloss}</span>
       <span className="text-[10px] font-medium text-slate-400">{label}</span>
     </div>
@@ -188,6 +236,7 @@ export default function RecognitionPage() {
   const [showSigns, setShowSigns] = useState(true)
   const [typed, setTyped] = useState('')
   const [lastReply, setLastReply] = useState(null) // what was spoken to the nurse
+  const [patientSent, setPatientSent] = useState(false) // true after the patient sends a sign answer; the recommended reply only appears then
 
   // The sentence is only made when the patient says she is finished (a sentence needs ALL the signed words).
   const [finished, setFinished] = useState(false)
@@ -237,6 +286,11 @@ export default function RecognitionPage() {
     setWords((w) => (w.includes(id) ? w : [...w, id]))
   }, [])
 
+  function removeWord(id) {
+    setFinished(false) // the sentence has to be made again without that word
+    setWords((w) => w.filter((x) => x !== id))
+  }
+
   function pickDemo(i) {
     setDemo(i)
     setDemoStep(0)
@@ -270,6 +324,7 @@ export default function RecognitionPage() {
 
   function sendNurseLine(p) {
     setNurseMsg(p)
+    setPatientSent(false) // wait for the patient's next answer before recommending again
     setFails(0)
     setAacOffer(false)
   }
@@ -278,6 +333,7 @@ export default function RecognitionPage() {
     if (!sentence) return
     speak(isMs ? sentence.bm : sentence.en, speakLang)
     setLastReply(sentence)
+    setPatientSent(true) // now the recommended reply is made
     setFails(0)
     setFinished(false)
     setWords([])
@@ -411,9 +467,10 @@ export default function RecognitionPage() {
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">{t.signedWords}</h3>
               <span className="text-xs text-slate-400">{t.anyOrder}</span>
             </div>
+            {fails > 0 && <FailMeter fails={fails} t={t} />}
             <div className="flex min-h-12 flex-wrap items-center gap-2">
               {words.length === 0 && <span className="text-sm text-slate-400">{t.noSigns}</span>}
-              {words.map((id) => <SignChip key={id} id={id} ms={isMs} />)}
+              {words.map((id) => <SignChip key={id} id={id} ms={isMs} removeLabel={t.del} onRemove={() => removeWord(id)} />)}
             </div>
 
             <div className="rounded-xl bg-slate-50 px-4 py-3">
@@ -428,15 +485,7 @@ export default function RecognitionPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[auto_auto_auto_1fr]">
-              <button
-                type="button"
-                onClick={() => { setFinished(false); setWords((w) => w.slice(0, -1)) }}
-                disabled={words.length === 0}
-                className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:opacity-40"
-              >
-                {t.del}
-              </button>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[auto_auto_1fr]">
               <button
                 type="button"
                 onClick={failAttempt}
@@ -481,7 +530,7 @@ export default function RecognitionPage() {
             {showSigns && nurseMsg.signs.length > 0 && (
               <div className="space-y-2 border-t border-amber-200/80 pt-3">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800/70">{t.signsIn}</p>
-                <div className="flex items-stretch gap-3">
+                <div className="flex flex-wrap items-stretch gap-2.5">
                   {nurseMsg.signs.map((g, i) => <SignClipCard key={g} gloss={g} index={i} label={t.clip} />)}
                 </div>
               </div>
@@ -501,7 +550,12 @@ export default function RecognitionPage() {
           </div>
 
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            {recommended ? (
+            {!patientSent ? (
+              <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">{t.recommended}</span>
+                <span className="block text-sm font-medium text-slate-500">{t.recommendedWait}</span>
+              </div>
+            ) : recommended ? (
               <button
                 type="button"
                 onClick={() => sendNurseLine(recommended)}
@@ -514,16 +568,14 @@ export default function RecognitionPage() {
             ) : (
               <p className="text-xs font-medium text-slate-400">{t.noMore}</p>
             )}
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={failAttempt}
-                className="rounded-lg border border-amber-400 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-50"
-              >
-                {t.notUnderstood}
-              </button>
-              <span className={`text-xs font-semibold ${fails ? 'text-amber-700' : 'text-slate-400'}`}>{t.attempts(fails)}</span>
-            </div>
+            <FailMeter fails={fails} t={t} />
+            <button
+              type="button"
+              onClick={failAttempt}
+              className="w-full rounded-xl border-2 border-amber-400 bg-white px-3 py-2 text-sm font-bold text-amber-800 transition hover:bg-amber-50 active:scale-[0.99]"
+            >
+              {t.notUnderstood}
+            </button>
             <form onSubmit={sendNurseText} className="flex items-center gap-2">
               <button
                 type="button"
