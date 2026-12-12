@@ -3,7 +3,7 @@ import { alt, cn, suggestions } from '../lib/text.ts'
 import { CAT_LABEL, PROFILES, QUICK, TAB_CAT, card, catOf, tabCards, type CardKey, type Quick } from '../lib/vocab.ts'
 import { AiStrip } from './Composer.tsx'
 import { Icon } from './Icon.tsx'
-import { DrawPanel, TypePanel } from './Panels.tsx'
+import { TypePanel } from './Panels.tsx'
 import { Badge, useFlash, useT } from './ui.tsx'
 
 /* ---------- Quick replies (fixed left rail) ---------- */
@@ -99,7 +99,7 @@ function Suggest() {
   const items = useBoard(s => s.items)
   const lang = useBoard(s => s.lang)
   const addCard = useBoard(s => s.addCard)
-  // Only the card tabs get time-of-day requests; Feelings, Ask staff, Type and Draw keep follow-ups to the last choice.
+  // Only the card tabs get time-of-day requests; Feelings, Ask staff and Type keep follow-ups to the last choice.
   const { out, why } = suggestions(profile, items, new Date().getHours(), tabCards(profile, tab), tab === 'main' || tab === 'health')
   if (!out.length) return null
   return (
@@ -204,7 +204,7 @@ function Content() {
   return (
     <div className="relative -m-1 min-h-0 flex-1 overflow-auto px-1 pt-1 pb-2.5 short:flex-none short:overflow-visible max-md:overflow-visible">
       <Badge n={8} />
-      {tab === 'type' ? <TypePanel /> : tab === 'draw' ? <DrawPanel /> : (
+      {tab === 'type' ? <TypePanel /> : (
         <>
           <Legend keys={keys} />
           <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3 max-sm:grid-cols-2 max-sm:gap-2.5">

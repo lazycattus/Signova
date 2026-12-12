@@ -74,7 +74,6 @@ export const PROFILES: Record<Profile, ProfileDef> = {
       { k: 'feel', label: T('Feelings', 'Perasaan'), icon: 'heart' },
       { k: 'ask', label: T('Ask staff', 'Tanya staf'), icon: 'chat' },
       { k: 'type', label: T('Type', 'Taip'), icon: 'kbd' },
-      { k: 'draw', label: T('Draw', 'Lukis'), icon: 'pen' },
     ],
     cards: {
       main: ['opener', 'register', 'appointment', 'directions', 'pharmacy', 'pain', 'symptoms', 'water', 'toilet', 'help', 'thanks'],
@@ -253,5 +252,5 @@ export const TAB_CAT: Partial<Record<TabKey, Cat>> = { health: 'health', feel: '
 /** One category order on every board, so each colour always sits in the same band. */
 const CAT_ORDER: Cat[] = ['desk', 'need', 'care', 'health', 'feel', 'ask', 'social']
 const rank = (k: CardKey) => (k === 'opener' ? -1 : CAT_ORDER.indexOf(catOf(k)))
-/** Cards on a tab, opener first, then grouped by category (stable within a group). Type and Draw have none. */
+/** Cards on a tab, opener first, then grouped by category (stable within a group). Type has none. */
 export const tabCards = (profile: Profile, tab: TabKey): CardKey[] => [...(PROFILES[profile].cards[tab] ?? [])].sort((a, b) => rank(a) - rank(b))

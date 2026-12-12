@@ -1,7 +1,8 @@
+import type { PainSite } from './text.ts'
 export type Lang = 'en' | 'bm'
 export type Bi = { en: string; bm: string }
 export type Profile = 'fd'
-export type TabKey = 'main' | 'health' | 'feel' | 'ask' | 'type' | 'draw'
+export type TabKey = 'main' | 'health' | 'feel' | 'ask' | 'type'
 export type Cat = 'need' | 'care' | 'health' | 'feel' | 'ask' | 'desk' | 'social' | 'base' | 'sos'
 export type Kind =
   | 'request' | 'need' | 'reply' | 'symptom' | 'feeling' | 'question'
@@ -28,7 +29,8 @@ export type Item = {
   say: Bi
   short: Bi
   src: string
-  meta?: { score: number; site: string; detail?: string }
+  reportedPain?: PainSite
+  meta?: { score: number; site: string; detail?: string; side?: string | null; type?: string | null; onset?: string | null }
   /** Number of the staff-log row this chip created, so the chip can show when staff saw it. */
   ev?: number
 }

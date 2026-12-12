@@ -28,6 +28,25 @@ Short record of project decisions, newest first. Add a line when you and your pa
   Core vocabulary = the 20 signs of the proposal (+ `saya`), the rest is an extension. The SRS and proposal numbers still need updating.
 - **Not decided:** how many recordings and people are needed for a good accuracy. Check the TEST accuracy that
   `train.py` prints and record more clips for the signs that get mixed up.
+## 8 Dec 2026: Patient self-registration after lecturer feedback
+
+- **Approved flow:** enter name/IC/language → review → Register and continue → symptoms/pain. Remove the nurse waiting, sign-in and identity-confirmation screens from this patient flow.
+- **Saved provenance:** self-registration uses a nullable nurse confirmer, a browser-bound registration owner, and per-visit self-entered name/language. Existing nurse confirmations remain unchanged. The dashboard and individual report identify self-registered visits.
+- **Patient records:** a normalized matching IC reuses its patient record but does not overwrite existing identity or disclose saved names, rooms, queues or answers. Only this browser's identical active self-registration may resume; a new browser registration creates a separate visit.
+- **Drafts:** the patient confirms any temporary messages belong to them. Clinical answers are saved only after the existing summary review and confirmation.
+- **Access:** CSRF and rate limiting apply to self-registration. Patient lookup, dashboard and reports remain nurse-only. Successful self-registration signs out an old staff session on the shared device.
+- **Finish:** the patient can finish their own device session without nurse sign-in. This revokes current device access and clears temporary data, without deleting saved records or changing consultation status.
+- **Migration:** upgrade to c28091ab1003 before restarting the new backend. Existing visits, nurse confirmations and summary versions are retained.
+
+## 27 Nov 2026: Registration and patient-confirmed summaries
+
+- **Scope approved by the project owner:** use one front-desk device for registration, nurse identity verification, and patient review. This updates the earlier no-patient-storage scope below for these specific records.
+- **Saved:** nurse-confirmed patient/visit records and versioned snapshots explicitly confirmed by the patient, linked to that visit in PostgreSQL.
+- **Temporary:** registration drafts and AAC/pain messages remain in browser memory until confirmation. Reloading clears drafts. No clinical drafts are written to localStorage; legacy AAC storage is removed.
+- **Review:** show the patient's original messages, with missing answers displayed as “Not answered”. Corrections require another confirmation. Generated wording and staff messages are excluded.
+- **Access:** patient lookup and visit registration require nurse/admin sign-in. IC entry alone does not reveal a record. The nurse verifies which patient owns temporary pain reports before linking them.
+- **Handoff:** nurse sign-out preserves only the current patient's device binding. Ending the device session revokes that binding and clears the screen; it does not delete the visit or mark consultation complete.
+- **Later work:** downloadable doctor handoff forms and daily reports are not implemented by this update. Retention/deployment decisions remain separate work.
 
 ## 16 Nov 2026: Help desk and patient only, no bed or ward wording
 

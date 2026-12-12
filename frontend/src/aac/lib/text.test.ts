@@ -85,6 +85,6 @@ test('every board groups cards by colour in one fixed order', () => {
 test('AAC retains communication tools without an inpatient profile or care cards', () => {
   assert.deepEqual(Object.keys(PROFILES), ['fd'])
   assert.deepEqual(Object.keys(REPLIES), ['fd'])
-  assert.deepEqual(PROFILES.fd.tabs.map(t => t.k), ['main', 'health', 'feel', 'ask', 'type', 'draw'])
+  assert.deepEqual(PROFILES.fd.tabs.map(t => t.k), ['main', 'health', 'feel', 'ask', 'type'])
   for (const removed of ['reposition', 'lights', 'suction', 'cold']) assert.equal(removed in C, false)
 })
