@@ -46,13 +46,9 @@ function MenuItem({ icon, title, sub, pressed, radio, onClick }: { icon: IconNam
   )
 }
 
-/** Speech-bubble mark; also the favicon (public/favicon.svg). */
+/** Supplied Unified Communication brand; shared with the website header. */
 export function Logo() {
-  return (
-    <div className="grid size-[38px] flex-none place-items-center rounded-[11px] bg-brand text-on-brand">
-      <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true"><path d="M3.5 6.5A3 3 0 0 1 6.5 3.5h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H12l-4.6 3.6a.6.6 0 0 1-1-.5v-3.1A3 3 0 0 1 3.5 13.5z" fill="currentColor" /><path d="M9 9.2v1.6M12 7.6v4.8M15 9.2v1.6" stroke="var(--brand)" strokeWidth="2" strokeLinecap="round" /></svg>
-    </div>
-  )
+  return <img src="/branding/signova-logo.svg" alt="Signova" width="780" height="220" className="h-10 w-auto max-w-[160px] flex-none object-contain" />
 }
 
 function StaffMic() {
@@ -102,7 +98,7 @@ export function TopBar() {
     <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2.5 max-sm:gap-2 max-sm:px-3">
       <div className="mr-1.5 flex items-center gap-2.5">
         <Logo />
-        <div><b className="block text-[18px] leading-[1.1] font-extrabold tracking-[-.02em]">Signova</b><small className="text-[12.5px] text-muted max-lg:hidden">Communication board</small></div>
+        <small className="text-[12.5px] text-muted max-lg:hidden">Communication board</small>
       </div>
       <div className="relative max-md:hidden"><Badge n={1} />
         <div className={segGroup} role="group" aria-label="AAC board context">
