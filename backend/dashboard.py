@@ -1,5 +1,7 @@
 """Nurse-only daily reporting over saved visits and latest confirmed summaries."""
 from collections import Counter
+import base64
+from pathlib import Path
 from datetime import date, datetime, timezone
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -118,12 +120,18 @@ def daily():
     return jsonify(daily_data(selected_day()))
 
 
+def report_logo_url():
+    """Embed the brand asset so a saved/printed daily report needs no extra URL."""
+    asset = Path(__file__).with_name('static') / 'branding' / 'signova-logo.svg'
+    return 'data:image/svg+xml;base64,' + base64.b64encode(asset.read_bytes()).decode('ascii')
+
+
 REPORT = '''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Signova patient report</title>
 <style>
-body{font:14px/1.6 system-ui,sans-serif;color:#172b42;max-width:900px;margin:32px auto;padding:0 24px}h1{margin-bottom:0}h2{margin-top:24px}small{color:#475569}article{border-top:2px solid #ccd6df;margin-top:26px;padding-top:10px}dl{display:grid;grid-template-columns:150px 1fr;gap:4px 16px}dd{margin:0;overflow-wrap:anywhere}li,p{overflow-wrap:anywhere}button{padding:12px 20px;background:#164e63;color:white;border:0;border-radius:8px}section{break-inside:avoid} @page{size:A4;margin:18mm} @media print{body{margin:0;padding:0;max-width:none;font-size:11px}.controls{display:none}h2,h3{break-after:avoid}article{border-top:1px solid #999}}
+.report-logo{display:block;width:170px;height:auto;margin-bottom:12px}body{font:14px/1.6 system-ui,sans-serif;color:#172b42;max-width:900px;margin:32px auto;padding:0 24px}h1{margin-bottom:0}h2{margin-top:24px}small{color:#475569}article{border-top:2px solid #ccd6df;margin-top:26px;padding-top:10px}dl{display:grid;grid-template-columns:150px 1fr;gap:4px 16px}dd{margin:0;overflow-wrap:anywhere}li,p{overflow-wrap:anywhere}button{padding:12px 20px;background:#164e63;color:white;border:0;border-radius:8px}section{break-inside:avoid} @page{size:A4;margin:18mm} @media print{body{margin:0;padding:0;max-width:none;font-size:11px}.controls{display:none}h2,h3{break-after:avoid}article{border-top:1px solid #999}}
 </style></head><body>
 <div class="controls"><button onclick="window.print()">Print / Save as PDF</button><p>Choose Save as PDF in your browser’s print dialog. Close this report before handing the device to a patient.</p></div>
-<h1>Signova · {{ 'Patient summary' if individual else 'Daily patient report' }}</h1>
+<img class="report-logo" src="{{ logo_url }}" alt="Signova" width="780" height="220"><h1>{{ 'Patient summary' if individual else 'Daily patient report' }}</h1>
 <p>{{ data.date }} · Asia/Kuala_Lumpur<br><small>Generated {{ data.generated_at }}. Latest patient-confirmed answers at generation time. Patient-reported information; no diagnosis is generated.</small></p>
 {% if not individual %}<p>{{ data.metrics.visits }} visits · {{ data.metrics.unique_patients }} unique patients · {{ data.metrics.confirmed }} confirmed summaries · {{ data.metrics.pending }} pending · {{ data.metrics.with_pain }} visits with reported pain</p>{% endif %}
 {% if not data.visits %}<p>No visits registered for this date.</p>{% endif %}
@@ -138,7 +146,7 @@ body{font:14px/1.6 system-ui,sans-serif;color:#172b42;max-width:900px;margin:32p
 @bp.get('/daily/print')
 @staff_required
 def daily_print():
-    return render_template_string(REPORT, data=daily_data(selected_day()), individual=False)
+    return render_template_string(REPORT, data=daily_data(selected_day()), individual=False, logo_url=report_logo_url())
 
 
 @bp.get('/visits/<visit_id>/print')
@@ -153,7 +161,7 @@ def patient_print(visit_id):
         return jsonify(error='Visit not found.'), 404
     summary = db.session.execute(select(VisitSummary).where(VisitSummary.visit_id == visit.id).order_by(VisitSummary.version.desc())).scalars().first()
     data = {'date': visit.visit_date.isoformat(), 'generated_at': datetime.now(KL).isoformat(), 'visits': [record(visit, summary)]}
-    return render_template_string(REPORT, data=data, individual=True)
+    return render_template_string(REPORT, data=data, individual=True, logo_url=report_logo_url())
 
 
 @bp.get('/visits/<visit_id>/report')
