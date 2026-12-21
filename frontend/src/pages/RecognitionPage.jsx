@@ -4,6 +4,7 @@ import HandCamera from '../components/HandCamera'
 import { speak } from '../lib/speak'
 import { useCameras } from '../lib/cameras'
 import { SIGNS, SLOT_STYLE, buildSentence } from '../lib/bimSentence'
+import VisitReview from '../components/VisitReview'
 
 export const title = 'Recognition'
 export const order = 10
@@ -44,7 +45,7 @@ const TEXT = {
     shortcuts: 'Quick sign shortcuts • tap to add sign', mock: 'Prototype mock tap', demo: 'Demo', next: 'Sign next word',
     nurseSays: 'Nurse says', signsIn: 'Signs in this message', clip: 'sign clip',
     patientSigned: 'Patient signed • spoken to nurse', waiting: 'Waiting for the patient’s answer…',
-    staffType: 'Staff: speak or type', recommended: 'Recommended reply', recommendedWait: 'Appears when the patient sends a sign answer.', recommendedHint: 'Tap to send to the patient', notUnderstood: 'Could not understand', tryAgain: 'Try again', attempts: (n) => `Failed attempts: ${n} of 3`, failOk: 'No problems so far. 3 failed attempts will open the AAC board.', failWarn: (n) => `Sign was not picked up. ${n} more ${n > 1 ? 'fails' : 'fail'} and the AAC board opens.`, failBad: 'Opening the AAC board…', aacTitle: 'Signing is not working', aacText: 'Three tries did not work. Use the picture board (AAC) to talk instead.', aacOpen: 'Open AAC board', aacKeep: 'Keep signing', noMore: 'End of the usual conversation', placeholder: 'Type here', sendBtn: 'Send',
+    staffType: 'Staff: speak or type', recommended: 'Recommended reply', makeReport: 'Finish and make my report', reportHint: (n) => `${n} signed ${n === 1 ? 'message' : 'messages'} ready for the report`, recommendedWait: 'Appears when the patient sends a sign answer.', recommendedHint: 'Tap to send to the patient', notUnderstood: 'Could not understand', tryAgain: 'Try again', attempts: (n) => `Failed attempts: ${n} of 3`, failOk: 'No problems so far. 3 failed attempts will open the AAC board.', failWarn: (n) => `Sign was not picked up. ${n} more ${n > 1 ? 'fails' : 'fail'} and the AAC board opens.`, failBad: 'Opening the AAC board…', aacTitle: 'Signing is not working', aacText: 'Three tries did not work. Use the picture board (AAC) to talk instead.', aacOpen: 'Open AAC board', aacKeep: 'Keep signing', noMore: 'End of the usual conversation', placeholder: 'Type here', sendBtn: 'Send',
     aiActive: 'BIM AI Active', bimMode: 'BIM Mode', soon: 'Not built yet', mic: 'Microphone voice input',
     micSoon: 'Voice input not built yet', speechLang: 'Speech language', camera: 'Camera',
     camOff: 'Turn camera off', camOn: 'Turn camera on', cameraOff: 'Camera is off • you can still tap the shortcuts',
@@ -61,7 +62,7 @@ const TEXT = {
     shortcuts: 'Pintasan isyarat pantas • tekan untuk tambah', mock: 'Sentuhan prototaip', demo: 'Demo', next: 'Isyarat perkataan seterusnya',
     nurseSays: 'Jururawat berkata', signsIn: 'Isyarat dalam mesej ini', clip: 'klip isyarat',
     patientSigned: 'Pesakit berisyarat • dibacakan kepada jururawat', waiting: 'Menunggu jawapan pesakit…',
-    staffType: 'Kakitangan: cakap atau taip', recommended: 'Jawapan disyorkan', recommendedWait: 'Muncul apabila pesakit menghantar jawapan isyarat.', recommendedHint: 'Tekan untuk hantar kepada pesakit', notUnderstood: 'Tidak faham', tryAgain: 'Cuba lagi', attempts: (n) => `Percubaan gagal: ${n} daripada 3`, failOk: 'Tiada masalah. 3 percubaan gagal akan membuka papan AAC.', failWarn: (n) => `Isyarat tidak dikesan. ${n} lagi gagal dan papan AAC dibuka.`, failBad: 'Membuka papan AAC…', aacTitle: 'Isyarat tidak berjaya', aacText: 'Tiga percubaan tidak berjaya. Guna papan gambar (AAC) untuk berkomunikasi.', aacOpen: 'Buka papan AAC', aacKeep: 'Teruskan berisyarat', noMore: 'Tamat perbualan biasa', placeholder: 'Taip di sini', sendBtn: 'Hantar',
+    staffType: 'Kakitangan: cakap atau taip', recommended: 'Jawapan disyorkan', makeReport: 'Selesai dan buat laporan saya', reportHint: (n) => `${n} mesej isyarat sedia untuk laporan`, recommendedWait: 'Muncul apabila pesakit menghantar jawapan isyarat.', recommendedHint: 'Tekan untuk hantar kepada pesakit', notUnderstood: 'Tidak faham', tryAgain: 'Cuba lagi', attempts: (n) => `Percubaan gagal: ${n} daripada 3`, failOk: 'Tiada masalah. 3 percubaan gagal akan membuka papan AAC.', failWarn: (n) => `Isyarat tidak dikesan. ${n} lagi gagal dan papan AAC dibuka.`, failBad: 'Membuka papan AAC…', aacTitle: 'Isyarat tidak berjaya', aacText: 'Tiga percubaan tidak berjaya. Guna papan gambar (AAC) untuk berkomunikasi.', aacOpen: 'Buka papan AAC', aacKeep: 'Teruskan berisyarat', noMore: 'Tamat perbualan biasa', placeholder: 'Taip di sini', sendBtn: 'Hantar',
     aiActive: 'AI BIM Aktif', bimMode: 'Mod BIM', soon: 'Belum dibina', mic: 'Input suara mikrofon',
     micSoon: 'Input suara belum dibina', speechLang: 'Bahasa pertuturan', camera: 'Kamera',
     camOff: 'Matikan kamera', camOn: 'Hidupkan kamera', cameraOff: 'Kamera dimatikan • anda masih boleh guna pintasan',
@@ -236,6 +237,8 @@ export default function RecognitionPage() {
   const [showSigns, setShowSigns] = useState(true)
   const [typed, setTyped] = useState('')
   const [lastReply, setLastReply] = useState(null) // what was spoken to the nurse
+  const [entries, setEntries] = useState([]) // every sentence the patient sent: the source of the visit report
+  const [reportOpen, setReportOpen] = useState(false)
   const [patientSent, setPatientSent] = useState(false) // true after the patient sends a sign answer; the recommended reply only appears then
 
   // The sentence is only made when the patient says she is finished (a sentence needs ALL the signed words).
@@ -332,6 +335,7 @@ export default function RecognitionPage() {
   function sendToNurse() {
     if (!sentence) return
     speak(isMs ? sentence.bm : sentence.en, speakLang)
+    setEntries((list) => [...list, { words, ask: nurseMsg?.bm ? { en: nurseMsg.en, bm: nurseMsg.bm } : null }])
     setLastReply(sentence)
     setPatientSent(true) // now the recommended reply is made
     setFails(0)
@@ -549,6 +553,17 @@ export default function RecognitionPage() {
             )}
           </div>
 
+          {entries.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              className="w-full rounded-2xl border-2 border-teal-700 bg-white px-4 py-3 text-left transition hover:bg-teal-50 active:scale-[0.99]"
+            >
+              <span className="block text-sm font-extrabold text-teal-800">{t.makeReport}</span>
+              <span className="block text-xs font-medium text-slate-500">{t.reportHint(entries.length)}</span>
+            </button>
+          )}
+
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
             {!patientSent ? (
               <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3">
@@ -668,6 +683,15 @@ export default function RecognitionPage() {
           </details>
         </section>
       </div>
+
+      <VisitReview
+        open={reportOpen}
+        entries={entries}
+        isMs={isMs}
+        initialLang={isMs ? 'bm' : 'en'}
+        onClose={() => setReportOpen(false)}
+        onSaved={() => setEntries([])}
+      />
 
       {aacOffer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true">
