@@ -4,3 +4,5 @@ __pycache__/
 # raw videos stay on your laptop (only landmark numbers go to Git)
 videos/*
 !videos/.gitkeep
+# extra folders for recording other people, e.g. videos_P03
+videos_*/
