@@ -81,3 +81,16 @@ test('a pain with no place plus a pain with a place is one card', () => {
   assert.equal(pains.length, 1)
   assert.equal(pains[0].pain.site, 'Chest')
 })
+
+test('"pain", then "chest" in the next message (answering Where is the pain?) fills the place', () => {
+  const list = answersFromEntries([
+    { words: ['saya', 'pain'], ask: null },
+    { words: ['chest'], ask: { en: 'Where is the pain?', bm: 'Di mana sakit?' } },
+    { words: ['sejak', 'last_night'], ask: { en: 'Since when?', bm: 'Sejak bila?' } },
+  ])
+  const pains = list.filter((a) => a.kind === 'pain')
+  assert.equal(pains.length, 1)
+  assert.equal(pains[0].pain.region.part, 'chest')
+  assert.equal(pains[0].pain.onset, 'Since last night')
+  assert.equal(list.some((a) => /chest/i.test(a.say.en) && a.kind === 'answer'), false)
+})

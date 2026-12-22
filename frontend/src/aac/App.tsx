@@ -30,6 +30,24 @@ export function App() {
   const guide = useBoard(s => s.guide)
   const bigImage = useBoard(s => s.bigImage)
 
+  // Opened inside the sign recognition page (Module A) as a pop-up: show only the pain form, summary and
+  // registration (no board), and tell the parent page when they are all closed.
+  const embedded = new URLSearchParams(window.location.search).get('embed') === 'sign'
+  useEffect(() => {
+    if (!embedded) return
+    document.documentElement.style.background = 'transparent'
+    document.body.style.background = 'transparent'
+  }, [embedded])
+  useEffect(() => {
+    if (!embedded) return
+    // Wait a moment: "Edit pain report" closes the summary and opens the pain form in the same click.
+    const id = setTimeout(() => {
+      const v = useVisit.getState(), b = useBoard.getState()
+      if (!v.summaryOpen && !v.registrationOpen && !b.modal) window.parent.postMessage({ type: 'signova-sign-report-closed' }, window.location.origin)
+    }, 300)
+    return () => clearTimeout(id)
+  }, [embedded, summaryOpen, registrationOpen, modal])
+
   // Coming from the sign recognition page (Module A)? Take over what the patient signed, once.
   useEffect(() => { applySignHandoff() }, [])
 
@@ -61,7 +79,7 @@ export function App() {
 
   return (
     <>
-      <div className="grid h-full min-w-0 grid-rows-[auto_auto_auto_1fr_auto] max-md:h-auto max-md:min-h-full">
+      <div className={embedded ? 'hidden' : 'grid h-full min-w-0 grid-rows-[auto_auto_auto_1fr_auto] max-md:h-auto max-md:min-h-full'}>
         <TopBar />
         <VisitTools />
         <Composer />

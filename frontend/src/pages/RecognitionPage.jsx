@@ -243,6 +243,18 @@ export default function RecognitionPage() {
   // The sentence is only made when the patient says she is finished (a sentence needs ALL the signed words).
   const [finished, setFinished] = useState(false)
   const navigate = useNavigate()
+  const [reportOpen, setReportOpen] = useState(false)
+
+  // The pop-up tells us when the patient closes the form: go back to the conversation.
+  useEffect(() => {
+    const onMessage = (e) => {
+      if (e.origin !== window.location.origin || e.data?.type !== 'signova-sign-report-closed') return
+      setReportOpen(false)
+      setEntries([])
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
 
   // Hand what the patient signed over to the AAC board's own pain form, summary and report (Module B).
   const finishReport = () => {
@@ -256,8 +268,7 @@ export default function RecognitionPage() {
         : null,
     }
     try { window.sessionStorage.setItem('signova-sign-handoff', JSON.stringify(handoff)) } catch { /* storage off: the board opens empty */ }
-    setEntries([])
-    navigate('/aac')
+    setReportOpen(true) // the AAC form opens as a pop-up right here
   }
   const [fails, setFails] = useState(0) // failed attempts on the current question; 3 = go to the AAC board
   const [aacOffer, setAacOffer] = useState(false)
@@ -699,6 +710,17 @@ export default function RecognitionPage() {
         </section>
       </div>
 
+
+      {reportOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40">
+          <iframe
+            title="Signova visit report"
+            src={`${import.meta.env.BASE_URL}aac-board.html?embed=sign`}
+            className="h-full w-full border-0"
+            allow="microphone"
+          />
+        </div>
+      )}
 
       {aacOffer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true">

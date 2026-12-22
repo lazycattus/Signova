@@ -55,12 +55,18 @@ function say(words) {
  */
 export function answersFromEntries(entries) {
   const out = []
+  // The patient often signs "pain", the nurse asks "Where is the pain?" and the patient signs "chest" in a NEW
+  // message. So a body word, and a "since ..." time, also count when they come in a different message.
+  const wordsOf = (e) => (e.words ?? []).filter((w) => SIGNS[w])
+  const painAnywhere = entries.some((e) => wordsOf(e).includes('pain'))
+  const bodyAnywhere = entries.flatMap(wordsOf).find((w) => SIGNS[w].slot === 'body')
+  const sinceEntry = entries.find((e) => wordsOf(e).includes('sejak') && wordsOf(e).some((w) => SIGNS[w].slot === 'time'))
   for (const entry of entries) {
     const words = (entry.words ?? []).filter((w) => SIGNS[w])
     if (words.length === 0) continue
     const slot = (w) => SIGNS[w].slot
     const symptoms = words.filter((w) => slot(w) === 'symptom')
-    const body = words.find((w) => slot(w) === 'body')
+    const body = words.find((w) => slot(w) === 'body') ?? (symptoms.includes('pain') ? bodyAnywhere : undefined)
     const times = words.filter((w) => slot(w) === 'time')
     const intensity = words.filter((w) => slot(w) === 'intensity')
     const polarity = words.filter((w) => w === 'no') // "no pain" must stay "no pain"
@@ -77,7 +83,7 @@ export function answersFromEntries(entries) {
         out.push({
           kind: 'pain', say: text,
           // score stays null until the patient taps it; site/side may be filled in the review step
-          pain: { score: null, site: place?.en ?? null, side: null, type: null, onset: onsetFrom(words),
+          pain: { score: null, site: place?.en ?? null, side: null, type: null, onset: onsetFrom(words) ?? (sinceEntry ? onsetFrom(wordsOf(sinceEntry)) : null),
             region: place ? { model_version: 'signova-body-v1', part: place.part, sub: null, side: null } : null },
         })
       } else {
@@ -85,6 +91,8 @@ export function answersFromEntries(entries) {
         out.push({ kind: polarity.length ? 'answer' : 'symptom', say: text })
       }
     }
+    // A body word alone, answering "Where is the pain?", already went into the pain report.
+    if (!symptoms.length && painAnywhere && body) used.add(body)
     if (symptoms.length) {
       used.add(body); intensity.forEach((w) => used.add(w)); times.forEach((w) => used.add(w)); polarity.forEach((w) => used.add(w))
     }
