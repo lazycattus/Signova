@@ -79,6 +79,7 @@ const NURSE_PHRASES = [
   { en: 'What is the problem today?', bm: 'Apa masalah anda hari ini?', signs: ['APA', 'MASALAH', 'AWAK', 'HARI INI'] },
   { en: 'Where is the pain?', bm: 'Di mana sakit?', signs: ['DI MANA', 'SAKIT'] },
   { en: 'Since when?', bm: 'Sejak bila?', signs: ['SEJAK', 'BILA'] },
+  { en: 'Do you have any other symptoms?', bm: 'Adakah anda ada gejala lain?', signs: ['ADA', 'LAIN', 'SAKIT', 'AWAK'] },
   { en: 'The doctor will see you now', bm: 'Doktor akan berjumpa anda sekarang.', signs: ['DOKTOR', 'AKAN', 'JUMPA', 'AWAK', 'SEKARANG'] },
   { en: 'Take this medicine after food', bm: 'Ambil ubat ini selepas makan.', signs: ['AMBIL', 'UBAT', 'INI', 'SELEPAS', 'MAKAN'] },
   { en: 'Do you have any allergies?', bm: 'Adakah anda mempunyai alahan?', signs: ['ADA', 'AWAK', 'ALAHAN'] },
@@ -268,15 +269,15 @@ export default function RecognitionPage() {
     const onMessage = (e) => {
       if (e.origin !== window.location.origin || e.data?.type !== 'signova-sign-report-closed') return
       setReportOpen(false)
-      setEntries([])
+      if (e.data.saved) setEntries([]) // saved: start fresh. Not saved: keep the answers so the button can open the form again
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [])
 
   // Hand what the patient signed over to the AAC board's own pain form, summary and report (Module B).
-  const finishReport = () => {
-    const answers = answersFromEntries(entries)
+  const finishReport = (list = entries) => {
+    const answers = answersFromEntries(list)
     const firstPain = answers.find((a) => a.kind === 'pain')
     const handoff = {
       lang: isMs ? 'bm' : 'en',
@@ -381,13 +382,18 @@ export default function RecognitionPage() {
   function sendToNurse() {
     if (!sentence) return
     speak(isMs ? sentence.bm : sentence.en, speakLang)
-    setEntries((list) => [...list, { words, ask: nurseMsg?.bm ? { en: nurseMsg.en, bm: nurseMsg.bm } : null }])
+    const entry = { words, ask: nurseMsg?.bm ? { en: nurseMsg.en, bm: nurseMsg.bm } : null }
+    setEntries((list) => [...list, entry])
     setLastReply(sentence)
     setPatientSent(true) // now the recommended reply is made
     setFails(0)
     setFinished(false)
     setWords([])
     setDemoStep(0)
+    // "Do you have any other symptoms?" + the patient signs NO = nothing more to tell, so make the report now.
+    if (nurseMsg?.en === 'Do you have any other symptoms?' && words.includes('no')) {
+      setTimeout(() => finishReport([...entries, entry]), 1200)
+    }
   }
 
   function sendNurseText(e) {
@@ -602,7 +608,7 @@ export default function RecognitionPage() {
           {entries.length > 0 && (
             <button
               type="button"
-              onClick={finishReport}
+              onClick={() => finishReport()}
               className="group flex w-full items-center gap-4 rounded-[16px] bg-gradient-to-r from-[#173A58] to-[#2D5F8A] px-5 py-4 text-left text-white shadow-lg shadow-[#0F2A42]/20 ring-1 ring-white/10 transition hover:brightness-110 active:scale-[0.99]"
             >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15">

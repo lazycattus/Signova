@@ -12,6 +12,9 @@ import { useVisit } from '../visitStore.ts'
 import type { Lang } from './types.ts'
 import type { PainDraft } from './text.ts'
 
+/** True when this board is open as the pop-up inside the sign recognition page. */
+export const isSignEmbed = new URLSearchParams(window.location.search).get('embed') === 'sign'
+
 const KEY = 'signova-sign-handoff'
 
 type Say = { en: string; bm: string }

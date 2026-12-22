@@ -43,7 +43,7 @@ export function App() {
     // Wait a moment: "Edit pain report" closes the summary and opens the pain form in the same click.
     const id = setTimeout(() => {
       const v = useVisit.getState(), b = useBoard.getState()
-      if (!v.summaryOpen && !v.registrationOpen && !b.modal) window.parent.postMessage({ type: 'signova-sign-report-closed' }, window.location.origin)
+      if (!v.summaryOpen && !v.registrationOpen && !b.modal) window.parent.postMessage({ type: 'signova-sign-report-closed', saved: v.confirmation?.version != null }, window.location.origin)
     }, 300)
     return () => clearTimeout(id)
   }, [embedded, summaryOpen, registrationOpen, modal])
