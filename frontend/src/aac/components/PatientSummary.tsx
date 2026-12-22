@@ -3,6 +3,7 @@ import { useBoard } from '../store.ts'
 import { useVisit } from '../visitStore.ts'
 import { patientAnswers } from '../lib/patientReview.ts'
 import { visitApi } from '../lib/visitApi.ts'
+import { isSignEmbed } from '../lib/signHandoff.ts'
 import { CloseButton, Sheet, SheetTitle, btnAlt, btnPrimary, sheetFoot, sheetHead, useT } from './ui.tsx'
 
 export function PatientSummary() {
@@ -106,7 +107,7 @@ export function PatientSummary() {
         </label>
       </div>
       <div className={sheetFoot}>
-        <button className={btnAlt} disabled={busy} onClick={close}>{t('Back to AAC / Add answers', 'Kembali ke AAC / Tambah jawapan')}</button>
+        <button className={btnAlt} disabled={busy} onClick={close}>{isSignEmbed ? (confirmed ? t('Done', 'Selesai') : t('Back to the conversation', 'Kembali ke perbualan')) : t('Back to AAC / Add answers', 'Kembali ke AAC / Tambah jawapan')}</button>
         {!current && <button className={btnAlt} disabled={busy} onClick={() => useVisit.getState().set({ summaryOpen: false, registrationOpen: true })}>{t('Register to save this summary', 'Daftar untuk simpan ringkasan ini')}</button>}
         <button className={btnPrimary} disabled={busy || confirmed || !items.length || accepted !== fingerprint || editing !== null} onClick={() => void confirm()}>
           {busy ? t('Saving…', 'Menyimpan…') : confirmed ? t('Confirmed', 'Disahkan') : current ? t('Confirm and save this summary', 'Sahkan dan simpan ringkasan ini') : t('Confirm temporary summary', 'Sahkan ringkasan sementara')}

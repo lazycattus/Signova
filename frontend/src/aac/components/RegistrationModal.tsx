@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useBoard } from '../store.ts'
 import { useVisit, type CurrentVisit } from '../visitStore.ts'
 import { visitApi } from '../lib/visitApi.ts'
+import { isSignEmbed } from '../lib/signHandoff.ts'
 import { CloseButton, Sheet, SheetTitle, btnAlt, btnPrimary, sheetFoot, sheetHead, useT } from './ui.tsx'
 
 const input = 'min-h-12 w-full rounded-[12px] border border-line-2 bg-surface px-3 py-2 text-[17px]'
@@ -42,7 +43,8 @@ export function RegistrationModal() {
         preferred_language: draft.preferred_language,
         details_confirmed: true, answers_belong_to_me: !hasAnswers || answersMine,
       })
-      set({ current: response.visit, confirmation: null, registrationPhase: 'registered' })
+      // In the sign pop-up, go straight back to the summary so the patient only has to tick and confirm it.
+      set({ current: response.visit, confirmation: null, registrationPhase: 'registered', ...(isSignEmbed && { registrationOpen: false, summaryOpen: true }) })
       useBoard.getState().setLang(draft.preferred_language)
       // Self-registration signs out any staff session on the shared device.
       if (typeof BroadcastChannel !== 'undefined') {

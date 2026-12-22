@@ -94,3 +94,9 @@ Short record of project decisions, newest first. Add a line when you and your pa
 - **Also removed:** stomach, ambulance, hungry, painful, difficult, afternoon, never, wrong, stop, register, pharmacy, leg, hand, when, what, where, back.
 - **Not recorded on purpose:** emergency (stays in the vocabulary; the model learns only the signs that have clips).
 - **To check:** the exact BIM signs and the Malay/English wording need a BIM teacher check before the final demo.
+
+## 22 Dec 2026: Sign conversation -> same visit report as the AAC board
+- The Recognition page no longer stops at speaking a sentence. **"Finish and make my report"** turns every sentence the patient sent into a patient summary and saves it with the SAME backend calls as Module B (`/api/visits/self-register`, `/api/visits/current/summaries`). So a signed visit appears on the same nurse dashboard and in the same printable report.
+- Report rules follow Module B ("source messages only, never infer"): a pain score is never worked out from signs like "very" (the patient taps 0-10); a pain place comes only from a body sign (head, chest) or the patient's tap; a denied symptom ("no" + dizzy) goes to other messages, not "Symptoms reported"; a bare yes / no keeps the nurse question it answered.
+- Code: `frontend/src/lib/visitSummary.js` (+ tests), `visitApi.js`, `components/VisitReview.jsx`.
+- Not changed: the backend and Module B files. Open point: the report header still says "Module B AAC" for signed visits (a source field would need a small backend change).
