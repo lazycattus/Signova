@@ -86,6 +86,9 @@ const NURSE_PHRASES = [
   { en: 'Do you have any allergies?', bm: 'Adakah anda mempunyai alahan?', signs: ['ADA', 'AWAK', 'ALAHAN'] },
 ]
 
+const OTHER_SYMPTOMS = NURSE_PHRASES.find((p) => p.en === 'Do you have any other symptoms?')
+const DOCTOR_LINE = NURSE_PHRASES.find((p) => p.en === 'The doctor will see you now')
+
 // Other common things a nurse says at the counter. They are suggested next to the "next step" line.
 const COMMON_REPLIES = [
   { en: 'Please wait for your number to be called.', bm: 'Sila tunggu nombor anda dipanggil.', signs: ['TUNGGU', 'NOMBOR', 'AWAK', 'PANGGIL'] },
@@ -250,6 +253,7 @@ export default function RecognitionPage() {
   const [typed, setTyped] = useState('')
   const [lastReply, setLastReply] = useState(null) // what was spoken to the nurse
   const [entries, setEntries] = useState([]) // every sentence the patient sent: the source of the visit report
+  const [reportSaved, setReportSaved] = useState(false) // the report is saved: the next step is "the doctor will see you now"
   const [scriptAt, setScriptAt] = useState(0) // where we are in the usual conversation
   const [patientSent, setPatientSent] = useState(false) // true after the patient sends a sign answer; the recommended reply only appears then
 
@@ -270,7 +274,12 @@ export default function RecognitionPage() {
     const onMessage = (e) => {
       if (e.origin !== window.location.origin || e.data?.type !== 'signova-sign-report-closed') return
       setReportOpen(false)
-      if (e.data.saved) setEntries([]) // saved: start fresh. Not saved: keep the answers so the button can open the form again
+      if (e.data.saved) {
+        // Saved: start fresh and suggest "the doctor will see you now". Not saved: keep the answers so the button can open the form again.
+        setEntries([])
+        setReportSaved(true)
+        setPatientSent(true)
+      }
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
@@ -370,11 +379,13 @@ export default function RecognitionPage() {
 
   // The recommended reply = the next line of the counter conversation. The nurse sends it with one tap (nothing is sent by itself).
   // Suggestions = the next step of the usual conversation first, then other common lines (never the line just sent).
-  const next = NURSE_PHRASES[scriptAt + 1]
+  // The nurse keeps asking about other symptoms until the patient signs NO (that makes the report); only then the doctor.
+  const next = reportSaved ? DOCTOR_LINE : nurseMsg === OTHER_SYMPTOMS ? OTHER_SYMPTOMS : NURSE_PHRASES[scriptAt + 1]
   const suggestions = [next, ...ALL_LINES.filter((p) => p !== next && p !== nurseMsg)].filter(Boolean).slice(0, 6)
 
   function sendNurseLine(p) {
     setNurseMsg(p)
+    setReportSaved(false)
     if (NURSE_PHRASES.includes(p)) setScriptAt(NURSE_PHRASES.indexOf(p))
     setPatientSent(false) // wait for the patient's next answer before recommending again
     setFails(0)
