@@ -6,6 +6,7 @@ import { FLOWS, flowResult, visibleSteps, type Draft, type FlowOpt } from '../li
 import { PART, PARTS, SUBS, TYPES, painType, type FlowKey } from '../lib/vocab.ts'
 import type { Zone } from '../lib/bodymap.ts'
 import { Icon } from './Icon.tsx'
+import { takePainPrefill } from '../lib/signHandoff.ts'
 import { PainScale } from './PainScale.tsx'
 import { CloseButton, Sheet, useT, SheetTitle, Step, Todo, bodyBox, bodyTip, btnAlt, btnPrimary, note, optBase, optIdle, optOn, preview, previewSub, sheetFoot, sheetHead, sheetIcon } from './ui.tsx'
 
@@ -22,7 +23,7 @@ export function PainModal() {
   const editUid = useVisit(s => s.editPainUid)
   const [d, setD] = useState(() => {
     const old = useBoard.getState().items.find(i => i.uid === editUid)?.reportedPain
-    return old ? { ...old, sites: [] } : EMPTY_PAIN
+    return old ? { ...old, sites: [] } : { ...EMPTY_PAIN, ...takePainPrefill() } // prefill = what the patient signed in Module A
   })
 
   const update = (patch: Partial<PainDraft>) => setD(x => ({ ...x, ...patch }))

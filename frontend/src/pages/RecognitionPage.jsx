@@ -4,7 +4,7 @@ import HandCamera from '../components/HandCamera'
 import { speak } from '../lib/speak'
 import { useCameras } from '../lib/cameras'
 import { SIGNS, SLOT_STYLE, buildSentence } from '../lib/bimSentence'
-import VisitReview from '../components/VisitReview'
+import { answersFromEntries } from '../lib/visitSummary'
 
 export const title = 'Recognition'
 export const order = 10
@@ -238,12 +238,27 @@ export default function RecognitionPage() {
   const [typed, setTyped] = useState('')
   const [lastReply, setLastReply] = useState(null) // what was spoken to the nurse
   const [entries, setEntries] = useState([]) // every sentence the patient sent: the source of the visit report
-  const [reportOpen, setReportOpen] = useState(false)
   const [patientSent, setPatientSent] = useState(false) // true after the patient sends a sign answer; the recommended reply only appears then
 
   // The sentence is only made when the patient says she is finished (a sentence needs ALL the signed words).
   const [finished, setFinished] = useState(false)
   const navigate = useNavigate()
+
+  // Hand what the patient signed over to the AAC board's own pain form, summary and report (Module B).
+  const finishReport = () => {
+    const answers = answersFromEntries(entries)
+    const firstPain = answers.find((a) => a.kind === 'pain')
+    const handoff = {
+      lang: isMs ? 'bm' : 'en',
+      answers: answers.filter((a) => a.kind !== 'pain').map((a) => ({ kind: a.kind, say: a.say })),
+      pain: firstPain
+        ? { part: firstPain.pain.region?.part ?? null, sub: firstPain.pain.region?.sub ?? null, side: firstPain.pain.region?.side ?? null, onset: firstPain.pain.onset ?? null }
+        : null,
+    }
+    try { window.sessionStorage.setItem('signova-sign-handoff', JSON.stringify(handoff)) } catch { /* storage off: the board opens empty */ }
+    setEntries([])
+    navigate('/aac')
+  }
   const [fails, setFails] = useState(0) // failed attempts on the current question; 3 = go to the AAC board
   const [aacOffer, setAacOffer] = useState(false)
   const sentence = useMemo(() => (finished ? buildSentence(words) : null), [words, finished])
@@ -556,7 +571,7 @@ export default function RecognitionPage() {
           {entries.length > 0 && (
             <button
               type="button"
-              onClick={() => setReportOpen(true)}
+              onClick={finishReport}
               className="w-full rounded-2xl border-2 border-teal-700 bg-white px-4 py-3 text-left transition hover:bg-teal-50 active:scale-[0.99]"
             >
               <span className="block text-sm font-extrabold text-teal-800">{t.makeReport}</span>
@@ -684,14 +699,6 @@ export default function RecognitionPage() {
         </section>
       </div>
 
-      <VisitReview
-        open={reportOpen}
-        entries={entries}
-        isMs={isMs}
-        initialLang={isMs ? 'bm' : 'en'}
-        onClose={() => setReportOpen(false)}
-        onSaved={() => setEntries([])}
-      />
 
       {aacOffer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true">

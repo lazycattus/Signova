@@ -109,12 +109,20 @@ export function answersFromEntries(entries) {
   }
   // The same sentence signed twice is one answer.
   const seen = new Set()
-  return out.filter((a) => {
+  const unique = out.filter((a) => {
     const key = `${a.kind}|${a.say.en}|${a.pain?.site ?? ''}|${a.pain?.onset ?? ''}`
     if (seen.has(key)) return false
     seen.add(key)
     return true
-  }).slice(0, 50)
+  })
+  // A pain with no place ("I have pain") signed before "pain, chest" is the same pain: keep one card.
+  const pains = unique.filter((a) => a.kind === 'pain')
+  const placed = pains.filter((a) => a.pain.region)
+  const dropped = new Set(placed.length ? pains.filter((a) => !a.pain.region) : pains.slice(1))
+  for (const a of placed) {
+    if (!a.pain.onset) a.pain.onset = pains.find((p) => dropped.has(p) && p.pain.onset)?.pain.onset ?? null
+  }
+  return unique.filter((a) => !dropped.has(a)).slice(0, 50)
 }
 
 /** Why a pain answer cannot be saved yet (null = fine). */

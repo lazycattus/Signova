@@ -6,6 +6,7 @@ import { PatientSummary } from './components/PatientSummary.tsx'
 import { VisitTools } from './components/VisitTools.tsx'
 import { useBoard } from './store.ts'
 import { cancelSpeech } from './lib/speech.ts'
+import { applySignHandoff } from './lib/signHandoff.ts'
 import { preloadBody } from './lib/preload.ts'
 import { Board } from './components/Board.tsx'
 import { Composer } from './components/Composer.tsx'
@@ -28,6 +29,9 @@ export function App() {
   const clerk = useBoard(s => s.clerk)
   const guide = useBoard(s => s.guide)
   const bigImage = useBoard(s => s.bigImage)
+
+  // Coming from the sign recognition page (Module A)? Take over what the patient signed, once.
+  useEffect(() => { applySignHandoff() }, [])
 
   // Warm the 3D pain map while the board is idle.
   useEffect(() => {

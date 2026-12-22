@@ -71,3 +71,13 @@ test('an incomplete pain answer cannot be saved', () => {
   const [a] = answersFromEntries([e('saya', 'pain', 'head')])
   assert.throws(() => summaryAnswers([a]), /pain:score/)
 })
+
+test('a pain with no place plus a pain with a place is one card', () => {
+  const list = answersFromEntries([
+    { words: ['saya', 'pain'], ask: null },
+    { words: ['pain', 'chest'], ask: null },
+  ])
+  const pains = list.filter((a) => a.kind === 'pain')
+  assert.equal(pains.length, 1)
+  assert.equal(pains[0].pain.site, 'Chest')
+})
