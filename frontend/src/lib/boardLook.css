@@ -1,0 +1,6 @@
+/* Gives the Recognition page the same look as Yee Han's AAC board: same font, same soft background. */
+@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&display=swap");
+
+.board-look {
+  font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
