@@ -37,10 +37,10 @@ test('needs and the appointment become messages, a lone hello is dropped', () =>
   assert.deepEqual(out.map((a) => a.kind), ['request', 'need'])
 })
 
-test('a bare yes keeps the nurse question it answered', () => {
+test('a bare yes to a known question becomes a full sentence', () => {
   const [a] = answersFromEntries([{ words: ['yes'], ask: { en: 'Do you have any allergies?', bm: 'Adakah anda mempunyai alahan?' } }])
-  assert.equal(a.kind, 'reply')
-  assert.match(a.say.en, /answering: "Do you have any allergies\?"/)
+  assert.equal(a.kind, 'answer')
+  assert.equal(a.say.en, 'Yes, I have allergies.')
 })
 
 test('a sentence with a symptom and a need makes both', () => {
@@ -93,4 +93,24 @@ test('"pain", then "chest" in the next message (answering Where is the pain?) fi
   assert.equal(pains[0].pain.region.part, 'chest')
   assert.equal(pains[0].pain.onset, 'Since last night')
   assert.equal(list.some((a) => /chest/i.test(a.say.en) && a.kind === 'answer'), false)
+})
+
+test('NO to "any other symptoms?" becomes a full sentence from the question', () => {
+  const list = answersFromEntries([{ words: ['no'], ask: { en: 'Do you have any other symptoms?', bm: 'Adakah anda ada gejala lain?' } }])
+  assert.equal(list.length, 1)
+  assert.equal(list[0].say.en, 'No, I do not have any other symptoms.')
+  assert.equal(list[0].kind, 'answer')
+})
+
+test('YES / NO to an unknown or typed question is not guessed', () => {
+  const list = answersFromEntries([{ words: ['no'], ask: { en: 'Is the pain better?', bm: 'Adakah sakit berkurang?' } }])
+  assert.match(list[0].say.en, /answering/)
+  assert.equal(list[0].kind, 'reply')
+})
+
+test('YES and NO together, or extra words, are not turned into an answer', async () => {
+  const { answerToQuestion } = await import('./nurseQuestions.js')
+  assert.equal(answerToQuestion('Do you have any allergies?', ['yes', 'no']), null)
+  assert.equal(answerToQuestion('Do you have any allergies?', ['no', 'fever']), null)
+  assert.equal(answerToQuestion('Do you have any allergies?', ['no', 'thank_you']).en, 'No, I do not have any allergies.')
 })

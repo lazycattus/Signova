@@ -6,6 +6,7 @@ import { speak } from '../lib/speak'
 import { useCameras } from '../lib/cameras'
 import { SIGNS, SLOT_STYLE, buildSentence } from '../lib/bimSentence'
 import { answersFromEntries } from '../lib/visitSummary'
+import { answerToQuestion } from '../lib/nurseQuestions'
 
 export const title = 'Recognition'
 export const order = 10
@@ -291,7 +292,8 @@ export default function RecognitionPage() {
   }
   const [fails, setFails] = useState(0) // failed attempts on the current question; 3 = go to the AAC board
   const [aacOffer, setAacOffer] = useState(false)
-  const sentence = useMemo(() => (finished ? buildSentence(words) : null), [words, finished])
+  // A YES / NO to a question the nurse asked is turned into a full sentence from that question (see nurseQuestions.js).
+  const sentence = useMemo(() => (finished ? (answerToQuestion(nurseMsg?.en, words) ?? buildSentence(words)) : null), [words, finished, nurseMsg])
 
   // The camera only reports frames when a hand is visible, so treat "no frame for a moment" as hands lowered.
   const onLandmarks = useCallback((_features, hands) => {

@@ -9,6 +9,7 @@
 // Answer shape = backend/visits.py summary_answers():
 //   { kind, say: { en, bm }, pain?: { score, site, side, type, onset, region } }
 import { SIGNS, buildSentence } from './bimSentence.js'
+import { answerToQuestion } from './nurseQuestions.js'
 
 // Body places the report understands (backend REPORT_REGIONS). `side` is needed for limbs.
 export const PAIN_PLACES = [
@@ -101,16 +102,18 @@ export function answersFromEntries(entries) {
     const rest = words.filter((w) => !used.has(w))
     const meaningful = rest.filter((w) => !IGNORED_ALONE.has(w) && !(w === 'thank_you' && rest.length > 1))
     if (meaningful.length === 0) continue
-    const text = say(rest)
+    // YES / NO to a nurse question we know: the sentence comes from the question (never guessed).
+    const contextual = entry.ask ? answerToQuestion(entry.ask.en, rest) : null
+    const text = contextual ?? say(rest)
     if (!text) continue
     const isReply = meaningful.every((w) => REPLY_IDS.has(w))
     const emergency = meaningful.some((w) => slot(w) === 'emergency')
     const service = meaningful.some((w) => slot(w) === 'service')
     const need = meaningful.some((w) => slot(w) === 'need')
-    let kind = isReply ? 'reply' : emergency || service ? 'request' : need ? 'need' : 'answer'
+    let kind = contextual ? 'answer' : isReply ? 'reply' : emergency || service ? 'request' : need ? 'need' : 'answer'
     let line = text
     // A bare yes / no means nothing alone, so keep the nurse's question it answered.
-    if (isReply && entry.ask) {
+    if (isReply && entry.ask && !contextual) {
       line = { en: `${text.en} (answering: "${entry.ask.en}")`, bm: `${text.bm} (menjawab: "${entry.ask.bm}")` }
     }
     out.push({ kind, say: line })
