@@ -17,7 +17,7 @@ export const C = {
   pain: { icon: 'pain', label: T('Pain', 'Sakit'), action: 'pain' },
   symptoms: { icon: 'therm', label: T('Symptoms', 'Simptom'), action: 'sym' },
   water: { icon: 'drop', label: T('Water', 'Air'), say: T('I need water.', 'Saya perlukan air.'), kind: 'need', short: T('Water', 'Air') },
-  toilet: { icon: 'toilet', label: T('Toilet', 'Tandas'), say: T('I need the toilet.', 'Saya perlu ke tandas.'), kind: 'need', short: T('Toilet', 'Tandas') },
+  toilet: { icon: 'toilet', label: T('Toilet', 'Tandas'), say: T('I want to go to the toilet.', 'Saya perlu ke tandas.'), kind: 'need', short: T('Toilet', 'Tandas') },
   help: { icon: 'help', label: T('Help', 'Tolong'), say: T('I need help, please.', 'Tolong bantu saya.'), kind: 'need', short: T('Help', 'Tolong') },
   doctor: { icon: 'doctor', label: T('Doctor', 'Doktor'), say: T('I would like to see a doctor.', 'Saya ingin berjumpa doktor.'), kind: 'need', short: T('Doctor', 'Doktor') },
   nurse: { icon: 'nurse', label: T('Nurse', 'Jururawat'), say: T('I need a nurse.', 'Saya perlukan jururawat.'), kind: 'need', short: T('Nurse', 'Jururawat') },
