@@ -38,7 +38,7 @@ src/
    }
    ```
    - File name ends with `Page.jsx`, starts with a capital letter.
-   - The web address comes from the name: `QueuePage` becomes `/queue`, `SignGuidePage` becomes `/sign-guide`.
+   - The web address comes from the name: `QueuePage` becomes `/queue`, `NurseLoginPage` becomes `/nurse-login`.
      (`HomePage` is `/`.) Set `export const path = '/custom'` only if you need a different one.
 3. Check it: `npm run dev`, then click your page in the top menu.
 4. Save, push, merge:
@@ -54,7 +54,7 @@ src/
 - **Only edit your own page file.** Need a change in a shared part (`Layout.jsx`, `HandCamera.jsx`)?
   Tell your partner and do it in its own small branch.
 - Put page-only pieces in `src/components/` with a clear name (e.g. `QueueTicket.jsx`), not inside someone else's page.
-- Menu order numbers (`order`): Home 0, Recognition 10, AAC 20, Sign guide 30. Pick a free number.
+- Menu order numbers (`order`): Home 0, Recognition 10, AAC 20, Nurse login 40, Patient dashboard 45. Pick a free number.
 - Do not change the 126-number layout in `src/lib/landmarks.js` without also changing `ml/collect_data.py`.
 
 ### Pages now
@@ -64,7 +64,6 @@ src/
 | Home | `HomePage.jsx` | TBD |
 | Recognition (Module A, working camera) | `RecognitionPage.jsx` | Aina |
 | AAC (Module B) | `AacPage.jsx` | Yee Han |
-| Sign guide | `SignGuidePage.jsx` | Aina |
 
 Planned (create the file when you start): emergency alert, visit list (on screen, not saved),
 nurse sign-in, patient queue, staff queue console.
