@@ -107,3 +107,8 @@ Short record of project decisions, newest first. Add a line when you and your pa
 - The trained model already had neither (39 outputs = 38 signs + idle), so **no retraining is needed** for this change.
 - Updated: `ml/collect_data.py` (38 signs), `bimSentence.js` (+ tests), `visitSummary.test.mjs`, `organize_videos.py`.
 
+## 23 Dec 2026: The "pain" sign is Sakit / Penyakit (sick, disease)
+- The BIM dictionary sign Aina records as `pain` is **Sakit, Penyakit (Sick, Disease)**: one hand on the forehead. The BIM sign for **Pain** is a different one (Kesakitan, Menyakitkan: a shaking fist at the chest).
+- The id stays `pain` so the clips, the model and the report logic do not change. Only the English wording changed: "I am sick." (was "I am in pain."). Malay stays "Saya sakit." and "sakit dada" / "sakit kepala" still mean pain in that body part.
+- To check with the BIM teacher; if a separate Pain (kesakitan) sign is wanted, record it as a new sign and retrain.
+

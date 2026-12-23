@@ -5,7 +5,7 @@
 // [id, Malay label, English label]
 const RAW = {
   symptom: [
-    ['pain', 'sakit', 'pain'], ['dizzy', 'pening', 'dizzy'], ['breathe', 'bernafas', 'breathe'],
+    ['pain', 'sakit', 'sick'], ['dizzy', 'pening', 'dizzy'], ['breathe', 'bernafas', 'breathe'],
     ['headache', 'sakit kepala', 'headache'], ['fever', 'demam', 'fever'], ['allergy', 'alahan', 'allergy'],
     ['vomit', 'muntah', 'vomit'], ['cough', 'batuk', 'cough'], ['cold', 'selesema', 'cold'],
   ],
@@ -55,7 +55,7 @@ export const SLOT_STYLE = {
 // How each symptom reads in a sentence: Malay after "Saya", English after "I",
 // plus the negative form (used when the patient also signs NO).
 const SYMPTOM = {
-  pain: { bm: 'sakit', en: 'am in pain', nbm: 'tidak sakit', nen: 'am not in pain' },
+  pain: { bm: 'sakit', en: 'am sick', nbm: 'tidak sakit', nen: 'am not sick' }, // the sign is Sakit / Penyakit (sick, disease), id stays "pain" so the report logic is unchanged
   dizzy: { bm: 'pening', en: 'feel dizzy', nbm: 'tidak pening', nen: 'do not feel dizzy' },
   breathe: { bm: 'sukar bernafas', en: 'have difficulty breathing', nbm: 'tidak sukar bernafas', nen: 'have no difficulty breathing' },
   headache: { bm: 'sakit kepala', en: 'have a headache', nbm: 'tidak sakit kepala', nen: 'do not have a headache' },

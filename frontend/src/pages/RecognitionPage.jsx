@@ -24,10 +24,10 @@ const SHORTCUTS = ['head', 'chest', 'repeat']
 const DEMOS = [
   { en: 'I have an appointment', ms: 'Saya ada temu janji', words: ['saya', 'ada', 'appointment'] },
   { en: 'Appointment in the morning', ms: 'Temu janji pada waktu pagi', words: ['saya', 'ada', 'appointment', 'morning'] },
-  { en: 'Pain in the chest', ms: 'Sakit dada', words: ['saya', 'pain', 'chest'] },
-  { en: 'Pain since last night', ms: 'Sakit sejak semalam', words: ['saya', 'pain', 'sejak', 'last_night'] },
+  { en: 'Sick, chest (sakit dada)', ms: 'Sakit dada', words: ['saya', 'pain', 'chest'] },
+  { en: 'Sick since last night', ms: 'Sakit sejak semalam', words: ['saya', 'pain', 'sejak', 'last_night'] },
   { en: 'I need medicine', ms: 'Saya perlukan ubat', words: ['saya', 'perlu', 'medicine'] },
-  { en: 'Pain + head + last night', ms: 'Sakit + kepala + semalam', words: ['pain', 'head', 'last_night'] },
+  { en: 'Sick + head + last night', ms: 'Sakit + kepala + semalam', words: ['pain', 'head', 'last_night'] },
   { en: 'Need water', ms: 'Perlu air', words: ['water'] },
   { en: 'Mixed order', ms: 'Susunan bercampur', words: ['last_night', 'head', 'pain'] },
   { en: 'Not dizzy', ms: 'Tidak pening', words: ['no', 'dizzy'] },

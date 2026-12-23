@@ -43,7 +43,7 @@ test('a time or intensity sign alone is a full sentence', () => {
 })
 
 test('saya / awak / dia change who the sentence is about', () => {
-  assert.equal(buildSentence(['saya', 'pain']).en, 'I am in pain.') // saya is not said twice
+  assert.equal(buildSentence(['saya', 'pain']).en, 'I am sick.') // saya is not said twice
   assert.equal(buildSentence(['saya', 'fever']).bm, 'Saya demam.')
 })
 
@@ -67,14 +67,14 @@ test('help desk sentences', () => {
 
 test('the examples from the supervisor / patient', () => {
   assert.equal(buildSentence(['pain', 'last_night']).bm, 'Saya sakit sejak semalam.')
-  assert.equal(buildSentence(['pain', 'last_night']).en, 'I have been in pain since last night.')
+  assert.equal(buildSentence(['pain', 'last_night']).en, 'I have been sick since last night.')
   assert.equal(buildSentence(['fever', 'last_night']).en, 'I have had a fever since last night.')
   assert.equal(buildSentence(['dizzy', 'last_night']).en, 'I have felt dizzy since last night.')
   assert.equal(buildSentence(['no', 'fever', 'last_night']).en, 'I have not had a fever since last night.')
 })
 
 test('intensity comes before the time', () => {
-  assert.equal(buildSentence(['pain', 'a_little', 'last_night']).en, 'I have been in pain a little since last night.')
+  assert.equal(buildSentence(['pain', 'a_little', 'last_night']).en, 'I have been sick a little since last night.')
   assert.equal(buildSentence(['pain', 'a_little', 'last_night']).bm, 'Saya sakit sedikit sejak semalam.')
 })
 
@@ -85,7 +85,7 @@ test('link words: ada (have), mahu (want), perlu (need), sejak (since)', () => {
   assert.equal(bm(['saya', 'mahu', 'water']), 'Saya mahu air.')
   assert.equal(en(['saya', 'perlu', 'doctor']), 'I need the doctor.')
   assert.equal(en(['saya', 'ada', 'appointment', 'morning']), 'My appointment is in the morning.')
-  assert.equal(en(['pain', 'sejak', 'morning']), 'I have been in pain since this morning.')
+  assert.equal(en(['pain', 'sejak', 'morning']), 'I have been sick since this morning.')
   assert.equal(bm(['pain', 'sejak', 'morning']), 'Saya sakit sejak pagi tadi.')
   assert.equal(bm(['pain', 'sejak', 'last_night']), 'Saya sakit sejak semalam.')
   assert.equal(en(['mahu', 'appointment']), 'I want an appointment.')
@@ -100,10 +100,10 @@ test('betul / belum', () => {
 })
 
 test('"last night" is signed semalam + malam: malam next to semalam does not mean "at night"', () => {
-  assert.equal(buildSentence(['saya', 'pain', 'last_night', 'night']).en, 'I have been in pain since last night.')
-  assert.equal(buildSentence(['night', 'last_night', 'saya', 'pain']).en, 'I have been in pain since last night.')
+  assert.equal(buildSentence(['saya', 'pain', 'last_night', 'night']).en, 'I have been sick since last night.')
+  assert.equal(buildSentence(['night', 'last_night', 'saya', 'pain']).en, 'I have been sick since last night.')
   assert.equal(buildSentence(['last_night', 'night']).en, 'It started last night.')
-  assert.equal(buildSentence(['saya', 'pain', 'night']).en, 'I am in pain at night.') // malam alone still means night
+  assert.equal(buildSentence(['saya', 'pain', 'night']).en, 'I am sick at night.') // malam alone still means night
 })
 
 test('hello comes first in the sentence', () => {
