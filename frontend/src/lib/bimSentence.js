@@ -17,7 +17,7 @@ const RAW = {
     ['morning', 'pagi', 'morning'], ['night', 'malam', 'night'],
     ['evening', 'petang', 'evening'], ['tomorrow', 'esok', 'tomorrow'],
   ],
-  intensity: [['a_little', 'sedikit', 'a little'], ['very', 'sangat', 'very']],
+  intensity: [['a_little', 'sedikit', 'a little']], // BIM has no separate sign for "very" (sangat), so it is not in the vocabulary
   need: [
     ['doctor', 'doktor', 'doctor'], ['nurse', 'jururawat', 'nurse'], ['medicine', 'ubat', 'medicine'],
     ['water', 'air', 'water'], ['toilet', 'tandas', 'toilet'],
@@ -26,7 +26,7 @@ const RAW = {
   reply: [['yes', 'ya', 'yes'], ['no', 'tidak', 'no'], ['repeat', 'ulang', 'repeat'], ['thank_you', 'terima kasih', 'thank you'],
     ['correct', 'betul', 'correct'], ['not_yet', 'belum', 'not yet'],
     ['hello', 'helo', 'hello']],
-  emergency: [['emergency', 'kecemasan', 'emergency'], ['help', 'tolong', 'help']],
+  emergency: [['help', 'tolong', 'help']], // the "emergency" sign is not in the vocabulary (never recorded for safety); help covers it
   subject: [['saya', 'saya', 'I']], // BIM points to the person (awak and dia were removed from the vocabulary; the code below still understands them)
   link: [['ada', 'ada', 'have'], ['mahu', 'mahu', 'want'], ['perlu', 'perlu', 'need'], ['sejak', 'sejak', 'since']], // BIM signs these word by word
   service: [['appointment', 'temu janji', 'appointment'], ['wait', 'tunggu', 'wait']], // help desk
@@ -89,7 +89,7 @@ const REPLY = {
 }
 
 const EMERGENCY = {
-  emergency: ['Kecemasan!', 'Emergency!'], help: ['Tolong saya!', 'Help me!'],
+  help: ['Tolong saya!', 'Help me!'],
   stop: ['Berhenti.', 'Stop.'],
 }
 
@@ -157,7 +157,6 @@ const TIME_ALONE = {
   tomorrow: ['Ia akan berlaku esok.', 'It will happen tomorrow.'],
 }
 const INTENSITY_ALONE = {
-  very: ['Ia sangat teruk.', 'It is very bad.'],
   a_little: ['Ia sedikit sahaja.', 'It is only a little.'],
 }
 const QUESTION_ALONE = {
@@ -321,7 +320,7 @@ export function buildSentence(ids) {
       b = `${negated ? 'tidak ' : ''}sakit ${body.bm}`
       e = negated ? `have no pain in my ${body.en}` : `have pain in my ${body.en}`
     }
-    if (intensity) { b += ` ${intensity.bm}`; e += intensity.id === 'very' ? ' very much' : ' a little' } // "very much" before the time
+    if (intensity) { b += ` ${intensity.bm}`; e += ' a little' }
     if (time) { b += ` ${time[0]}`; e = (time[1].startsWith('since') ? sincePerfect(e) : e) + ` ${time[1]}` }
     bm.push(`${P.bm} ${b}.`)
     en.push(`${P.en} ${agree(e, who)}.`)
@@ -333,7 +332,7 @@ export function buildSentence(ids) {
     let b = `Sakit di bahagian ${body.bm}`
     let e = `It hurts in ${P.poss} ${body.en}`
     if (time) { b += ` ${time[0]}`; e += ` ${time[1]}` }
-    if (intensity) { b += ` ${intensity.bm}`; e += intensity.id === 'very' ? ' very much' : ' a little' }
+    if (intensity) { b += ` ${intensity.bm}`; e += ' a little' }
     bm.push(`${b}.`)
     en.push(`${e}.`)
     usedPerson = true

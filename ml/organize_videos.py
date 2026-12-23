@@ -39,7 +39,7 @@ ALIASES = {
     "hari ini": "today", "semalam": "last_night", "pagi": "morning", "malam": "night",
     "tengah hari": "afternoon", "petang": "evening", "esok": "tomorrow",
     # amount
-    "sedikit": "a_little", "sangat": "very",
+    "sedikit": "a_little",
     # needs
     "doktor": "doctor", "jururawat": "nurse", "ubat": "medicine", "air": "water", "tandas": "toilet",
     # questions
@@ -47,7 +47,7 @@ ALIASES = {
     # replies
     "ya": "yes", "tidak": "no", "ulang": "repeat", "terima kasih": "thank_you",
     # emergency
-    "kecemasan": "emergency", "tolong": "help", "berhenti": "stop",
+    "tolong": "help", "berhenti": "stop",
     # help desk
     "temujanji": "appointment", "temu janji": "appointment", "daftar": "register", "mendaftar": "register",
     "farmasi": "pharmacy", "tunggu": "wait", "menunggu": "wait",

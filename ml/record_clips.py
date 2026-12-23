@@ -7,7 +7,7 @@ Signova: record your OWN sign clips with the webcam, straight into the training 
 
 Count your clips, or record only what is missing:
     py -3.10 record_clips.py --status                     (shows how many clips of your own each word has, no camera)
-    py -3.10 record_clips.py --all --skip emergency        (every word that has fewer than 5 of your clips)
+    py -3.10 record_clips.py --all        (every word that has fewer than 5 of your clips)
     py -3.10 record_clips.py pain help --top-up           (just these words, only up to 5 clips each)
 
 Keys (click on the camera window first):

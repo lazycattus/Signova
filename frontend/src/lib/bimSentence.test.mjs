@@ -6,7 +6,7 @@ import { buildSentence, SIGNS } from './bimSentence.js'
 const ids = Object.keys(SIGNS)
 const isSentence = (s) => typeof s === 'string' && s.length > 3 && /[.?!]$/.test(s) && /^[A-Z]/.test(s)
 
-test('there are 40 signs', () => assert.equal(ids.length, 40))
+test('there are 38 signs', () => assert.equal(ids.length, 38))
 
 test('every sign alone gives a sentence in English and Malay', () => {
   for (const id of ids) {
@@ -39,7 +39,7 @@ test('sign order does not matter', () => {
 
 test('a time or intensity sign alone is a full sentence', () => {
   assert.equal(buildSentence(['today']).en, 'It is happening today.')
-  assert.equal(buildSentence(['very']).en, 'It is very bad.')
+  assert.equal(buildSentence(['a_little']).en, 'It is only a little.')
 })
 
 test('saya / awak / dia change who the sentence is about', () => {
@@ -74,8 +74,8 @@ test('the examples from the supervisor / patient', () => {
 })
 
 test('intensity comes before the time', () => {
-  assert.equal(buildSentence(['pain', 'very', 'last_night']).en, 'I have been in pain very much since last night.')
-  assert.equal(buildSentence(['pain', 'very', 'last_night']).bm, 'Saya sakit sangat sejak semalam.')
+  assert.equal(buildSentence(['pain', 'a_little', 'last_night']).en, 'I have been in pain a little since last night.')
+  assert.equal(buildSentence(['pain', 'a_little', 'last_night']).bm, 'Saya sakit sedikit sejak semalam.')
 })
 
 test('link words: ada (have), mahu (want), perlu (need), sejak (since)', () => {

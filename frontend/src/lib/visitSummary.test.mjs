@@ -19,8 +19,8 @@ test('pain without a body sign needs a location from the patient', () => {
   assert.equal(painProblem(a.pain), 'place')
 })
 
-test('"very" never becomes a pain score', () => {
-  const [a] = answersFromEntries([e('saya', 'pain', 'head', 'very')])
+test('"a little" never becomes a pain score', () => {
+  const [a] = answersFromEntries([e('saya', 'pain', 'head', 'a_little')])
   assert.equal(a.pain.score, null)
   assert.equal(painProblem(a.pain), 'score')
 })

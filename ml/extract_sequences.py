@@ -101,6 +101,32 @@ def trim(frames):
     return arr[max(0, idx[0] - MARGIN): idx[-1] + MARGIN + 1]
 
 
+def split_clips(frames, gap_frames, min_frames):
+    """One long video with many repeats -> a list of clips, cut wherever the hands are gone for a while.
+
+    A clip is a run of frames with hands. A short loss of tracking inside a sign (less than gap_frames)
+    does not cut it. Runs shorter than min_frames are dropped (a stray hand wave, not a sign).
+    """
+    arr = np.asarray(frames, dtype=np.float32)
+    has_hand = np.abs(arr[:, :HAND_NUMBERS]).sum(axis=1) > 0
+    runs, start, last_seen = [], None, None
+    for i, h in enumerate(has_hand):
+        if h:
+            if start is None:
+                start = i
+            last_seen = i
+        elif start is not None and i - last_seen >= gap_frames:
+            runs.append((start, last_seen))
+            start = None
+    if start is not None:
+        runs.append((start, last_seen))
+    clips = []
+    for a, b in runs:
+        if b - a + 1 >= min_frames:
+            clips.append(arr[max(0, a - MARGIN): b + MARGIN + 1])
+    return clips
+
+
 def process_video(path, hands, face, pose, show=False):
     cap = cv2.VideoCapture(path)
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
@@ -144,6 +170,11 @@ def main():
     parser.add_argument("--participant", required=True, help="e.g. P01, or SB for dictionary videos")
     parser.add_argument("--videos", default=os.path.join(HERE, "videos"))
     parser.add_argument("--show", action="store_true")
+    parser.add_argument("--split", action="store_true",
+                        help="each video holds MANY repeats of one sign; cut it at the pauses (hands down)")
+    parser.add_argument("--expect", type=int, default=10, help="with --split: how many repeats you expect per video")
+    parser.add_argument("--gap", type=float, default=0.6, help="with --split: seconds without hands that count as a pause")
+    parser.add_argument("--min-len", type=float, default=0.4, help="with --split: shortest clip to keep, in seconds")
     args = parser.parse_args()
 
     found, unknown = find_videos(args.videos)
@@ -164,6 +195,19 @@ def main():
         hands.close()
         face.close()
         pose.close()
+        if args.split and label != "idle":  # idle = one long clip of waiting, not cut up
+            parts = split_clips(frames, max(2, round(args.gap * FPS)), max(4, round(args.min_len * FPS))) if frames else []
+            flag = "" if len(parts) == args.expect else f"   <-- expected {args.expect}, check this video"
+            print(f"[{k}/{len(found)}] {label}/{os.path.basename(path)}: cut into {len(parts)} clips{flag}")
+            for j, seg in enumerate(parts, 1):
+                if np.abs(seg[:, HAND_NUMBERS:FACE_END]).sum() == 0:
+                    no_face += 1
+                if np.abs(seg[:, FACE_END:]).sum() == 0:
+                    no_arms += 1
+                clips.append(seg)
+                labels.append(label)
+                names.append(os.path.relpath(path, args.videos) + f"#{j}")
+            continue
         seg = trim(frames) if frames else None
         if seg is None or len(seg) < 4:
             print(f"[{k}/{len(found)}] {label}/{os.path.basename(path)}: no hand found, skipped")

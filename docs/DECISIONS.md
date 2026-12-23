@@ -100,3 +100,10 @@ Short record of project decisions, newest first. Add a line when you and your pa
 - Report rules follow Module B ("source messages only, never infer"): a pain score is never worked out from signs like "very" (the patient taps 0-10); a pain place comes only from a body sign (head, chest) or the patient's tap; a denied symptom ("no" + dizzy) goes to other messages, not "Symptoms reported"; a bare yes / no keeps the nurse question it answered.
 - Code: `frontend/src/lib/visitSummary.js` (+ tests), `visitApi.js`, `components/VisitReview.jsx`.
 - Not changed: the backend and Module B files. Open point: the report header still says "Module B AAC" for signed visits (a source field would need a small backend change).
+
+## 23 Dec 2026: Vocabulary 40 -> 38 signs (removed: very, emergency)
+- **very (sangat):** BIM has no separate sign for it, so it was removed from the vocabulary and the sentence builder (a_little stays).
+- **emergency:** never recorded on purpose (safety), so it was removed from the vocabulary too. `help` (tolong) stays and covers urgent calls.
+- The trained model already had neither (39 outputs = 38 signs + idle), so **no retraining is needed** for this change.
+- Updated: `ml/collect_data.py` (38 signs), `bimSentence.js` (+ tests), `visitSummary.test.mjs`, `organize_videos.py`.
+
