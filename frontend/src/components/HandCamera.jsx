@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FaceLandmarker, FilesetResolver, HandLandmarker, PoseLandmarker, DrawingUtils } from '@mediapipe/tasks-vision'
 import { flattenHands } from '../lib/landmarks'
-import { frameFeatures, readFace, readPose, slotHands } from '../lib/features'
+import { FPS, frameFeatures, readFace, readPose, slotHands } from '../lib/features'
 import { loadSignModel, SignRecognizer } from '../lib/recognizer'
 import { SIGNS } from '../lib/bimSentence'
 
@@ -83,14 +83,18 @@ async function openStream(deviceId) {
  * recognize (optional, default false): also track the face and run the trained sign model.
  *   The word being signed is then shown on the camera picture. Needs public/models/signova/ (see ml/README.md).
  * onSign(id, confidence) (optional): called once each time a sign is accepted, id is a sign id like "pain".
+ * onFeatures(features, hasHands, ts) (optional, used by the /collect page): called 20 times per second with the 153
+ *   numbers of the frame, the same numbers the model reads. Only called once the face and arm trackers are loaded.
  */
-export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStream, enabled = true, recognize = false, onSign }) {
+export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStream, enabled = true, recognize = false, onSign, onFeatures }) {
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
   const landmarkerRef = useRef(null)
   const onLandmarksRef = useRef(onLandmarks)
   const onStreamRef = useRef(onStream)
   const onSignRef = useRef(onSign)
+  const onFeaturesRef = useRef(onFeatures)
+  const collect = Boolean(onFeatures) // the page wants the numbers of every frame
   const faceRef = useRef(null)
   const poseRef = useRef(null)
   const recognizerRef = useRef(null)
@@ -107,28 +111,31 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
     onLandmarksRef.current = onLandmarks
     onStreamRef.current = onStream
     onSignRef.current = onSign
-  }, [onLandmarks, onStream, onSign])
+    onFeaturesRef.current = onFeatures
+  }, [onLandmarks, onStream, onSign, onFeatures])
 
   // 1b. Sign model + face tracking (only when recognize is on). Missing model files are fine, the camera still works.
   useEffect(() => {
-    if (!recognize) return
+    if (!recognize && !collect) return
     let cancelled = false
     let face
     let pose
     ;(async () => {
       try {
-        const model = await loadSignModel()
-        if (cancelled) return
-        if (!model) {
-          setModelState('none')
-          return
+        if (recognize) {
+          const model = await loadSignModel()
+          if (cancelled) return
+          if (!model) {
+            setModelState('none')
+            return
+          }
+          recognizerRef.current = new SignRecognizer(model, {
+            debug: new URLSearchParams(window.location.search).has('debug'), // open /recognition?debug=1
+            onState: setCaption,
+            onSign: (id, confidence) => onSignRef.current?.(id, confidence),
+          })
+          setModelState('ready')
         }
-        recognizerRef.current = new SignRecognizer(model, {
-          debug: new URLSearchParams(window.location.search).has('debug'), // open /recognition?debug=1
-          onState: setCaption,
-          onSign: (id, confidence) => onSignRef.current?.(id, confidence),
-        })
-        setModelState('ready')
         const vision = await FilesetResolver.forVisionTasks(WASM_URL)
         face = await FaceLandmarker.createFromOptions(vision, {
           baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: 'GPU' },
@@ -163,7 +170,7 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
       face?.close()
       pose?.close()
     }
-  }, [recognize])
+  }, [recognize, collect])
 
   // 1. Load the hand detector once.
   useEffect(() => {
@@ -213,6 +220,7 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
     let sampleNo = 0
     let lastFace = null
     let lastPose = null
+    let lastCollectAt = -1e9 // /collect page only: when the last sample was taken
     const timed = (name, fn) => {
       const t0 = performance.now()
       const out = fn()
@@ -274,14 +282,23 @@ export default function HandCamera({ onLandmarks, lang = 'en', deviceId, onStrea
 
         // the sign model reads every frame, also the ones without hands (the pause ends a sign)
         const recognizer = recognizerRef.current
+        const collector = onFeaturesRef.current
+        // The /collect page has no model: it takes its own 20 samples per second, and only when both trackers are loaded
+        // (a sample without face or arms would be different from what the model trains on).
+        const trackersReady = Boolean(faceRef.current && poseRef.current)
+        const wanted = recognizer
+          ? recognizer.wantsSample(ts)
+          : Boolean(collector) && trackersReady && ts - lastCollectAt >= 1000 / FPS - 2
         // Only the frames the model really uses (20 per second) pay for the heavy face + arm trackers. The hands are
         // still tracked and drawn on every frame, so the green dots stay smooth.
-        if (recognizer && recognizer.wantsSample(ts)) {
+        if (wanted) {
           if (sampleNo % 2 === 0) lastFace = readFace(timed('face', () => faceRef.current?.detectForVideo(video, ts)))
           else lastPose = readPose(timed('pose', () => poseRef.current?.detectForVideo(video, ts)))
           sampleNo++
           const features = frameFeatures(slotHands(result), lastFace, video.videoWidth / video.videoHeight, lastPose)
-          recognizer.push(features, result.landmarks.length > 0, ts)
+          if (recognizer) recognizer.push(features, result.landmarks.length > 0, ts)
+          else lastCollectAt = ts
+          if (collector && trackersReady) collector(features, result.landmarks.length > 0, ts)
         }
       }
       if (debug && ts0() - lastShown > 1000) {

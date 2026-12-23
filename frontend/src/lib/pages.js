@@ -30,6 +30,7 @@ export const pages = Object.entries(modules)
       path: mod.path ?? (name === 'Home' ? '/' : `/${kebab(name)}`),
       title: mod.title ?? spaced(name),
       order: mod.order ?? 100,
+      hidden: mod.hidden ?? false, // true = the page works at its address but is not in the menu
     }
   })
   .filter((p) => p.Component)

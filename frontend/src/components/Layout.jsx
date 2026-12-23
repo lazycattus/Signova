@@ -8,7 +8,7 @@ export default function Layout() {
       <header className="border-b border-slate-200 bg-white">
         <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link to="/" aria-label="Signova home" className="inline-flex min-h-11 flex-none items-center"><img src="/branding/signova-logo.svg" alt="Signova" width="780" height="220" className="h-11 w-auto max-w-[180px] object-contain" /></Link>
-          {pages.map((p) => (
+          {pages.filter((p) => !p.hidden).map((p) => (
             <NavLink
               key={p.path}
               to={p.path}
