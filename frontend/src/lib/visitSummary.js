@@ -59,7 +59,8 @@ export function answersFromEntries(entries) {
   // The patient often signs "pain", the nurse asks "Where is the pain?" and the patient signs "chest" in a NEW
   // message. So a body word, and a "since ..." time, also count when they come in a different message.
   const wordsOf = (e) => (e.words ?? []).filter((w) => SIGNS[w])
-  const painAnywhere = entries.some((e) => wordsOf(e).includes('pain'))
+  const isPain = (w) => w === 'pain' || w === 'painful' // Sakit/Penyakit and Kesakitan both start the pain report
+  const painAnywhere = entries.some((e) => wordsOf(e).some(isPain))
   const bodyAnywhere = entries.flatMap(wordsOf).find((w) => SIGNS[w].slot === 'body')
   const sinceEntry = entries.find((e) => wordsOf(e).includes('sejak') && wordsOf(e).some((w) => SIGNS[w].slot === 'time'))
   for (const entry of entries) {
@@ -67,7 +68,7 @@ export function answersFromEntries(entries) {
     if (words.length === 0) continue
     const slot = (w) => SIGNS[w].slot
     const symptoms = words.filter((w) => slot(w) === 'symptom')
-    const body = words.find((w) => slot(w) === 'body') ?? (symptoms.includes('pain') ? bodyAnywhere : undefined)
+    const body = words.find((w) => slot(w) === 'body') ?? (symptoms.some(isPain) ? bodyAnywhere : undefined)
     const times = words.filter((w) => slot(w) === 'time')
     const intensity = words.filter((w) => slot(w) === 'intensity')
     const polarity = words.filter((w) => w === 'no') // "no pain" must stay "no pain"
@@ -75,11 +76,11 @@ export function answersFromEntries(entries) {
 
     for (const sym of symptoms) {
       used.add(sym)
-      const one = [...(polarity.length ? polarity : []), sym, ...(sym === 'pain' && body ? [body] : []), ...intensity, ...times,
+      const one = [...(polarity.length ? polarity : []), sym, ...(isPain(sym) && body ? [body] : []), ...intensity, ...times,
         ...(words.includes('sejak') ? ['sejak'] : []), 'saya']
       const text = say(one)
       if (!text) continue
-      if (sym === 'pain' && !polarity.length) {
+      if (isPain(sym) && !polarity.length) {
         const place = placeFor(BODY_PLACE[body])
         out.push({
           kind: 'pain', say: text,

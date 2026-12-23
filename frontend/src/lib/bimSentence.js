@@ -5,7 +5,7 @@
 // [id, Malay label, English label]
 const RAW = {
   symptom: [
-    ['pain', 'sakit', 'sick'], ['dizzy', 'pening', 'dizzy'], ['breathe', 'bernafas', 'breathe'],
+    ['pain', 'sakit', 'sick'], ['painful', 'kesakitan', 'pain'], ['dizzy', 'pening', 'dizzy'], ['breathe', 'bernafas', 'breathe'],
     ['headache', 'sakit kepala', 'headache'], ['fever', 'demam', 'fever'], ['allergy', 'alahan', 'allergy'],
     ['vomit', 'muntah', 'vomit'], ['cough', 'batuk', 'cough'], ['cold', 'selesema', 'cold'],
   ],
@@ -64,7 +64,7 @@ const SYMPTOM = {
   vomit: { bm: 'muntah', en: 'am vomiting', nbm: 'tidak muntah', nen: 'am not vomiting' },
   cough: { bm: 'batuk', en: 'have a cough', nbm: 'tidak batuk', nen: 'do not have a cough' },
   cold: { bm: 'selesema', en: 'have a cold', nbm: 'tidak selesema', nen: 'do not have a cold' },
-  painful: { bm: 'rasa menyakitkan', en: 'find it painful', nbm: 'tidak rasa menyakitkan', nen: 'do not find it painful' },
+  painful: { bm: 'rasa sakit', en: 'am in pain', nbm: 'tidak rasa sakit', nen: 'am not in pain' }, // the sign Kesakitan (pain, painful: a shaking fist at the chest)
   difficult: { bm: 'rasa susah', en: 'find it difficult', nbm: 'tidak rasa susah', nen: 'do not find it difficult' },
 }
 
@@ -316,7 +316,7 @@ export function buildSentence(ids) {
     const t = SYMPTOM[sym.id]
     let b = negated ? t.nbm : t.bm
     let e = negated ? t.nen : t.en
-    if (sym.id === 'pain' && body) {
+    if ((sym.id === 'pain' || sym.id === 'painful') && body) {
       b = `${negated ? 'tidak ' : ''}sakit ${body.bm}`
       e = negated ? `have no pain in my ${body.en}` : `have pain in my ${body.en}`
     }

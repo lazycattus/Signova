@@ -6,7 +6,7 @@ import { buildSentence, SIGNS } from './bimSentence.js'
 const ids = Object.keys(SIGNS)
 const isSentence = (s) => typeof s === 'string' && s.length > 3 && /[.?!]$/.test(s) && /^[A-Z]/.test(s)
 
-test('there are 38 signs', () => assert.equal(ids.length, 38))
+test('there are 39 signs', () => assert.equal(ids.length, 39))
 
 test('every sign alone gives a sentence in English and Malay', () => {
   for (const id of ids) {
@@ -112,3 +112,9 @@ test('hello comes first in the sentence', () => {
   assert.equal(buildSentence(['hello', 'saya', 'ada', 'appointment']).bm, 'Helo. Saya ada temu janji.')
 })
 
+
+test('the real pain sign (kesakitan) says pain; the pain sign with a body part names the place', () => {
+  assert.equal(buildSentence(['saya', 'painful']).en, 'I am in pain.')
+  assert.equal(buildSentence(['painful', 'chest']).bm, 'Saya sakit dada.')
+  assert.equal(buildSentence(['painful', 'chest']).en, 'I have pain in my chest.')
+})

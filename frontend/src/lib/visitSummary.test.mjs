@@ -114,3 +114,9 @@ test('YES and NO together, or extra words, are not turned into an answer', async
   assert.equal(answerToQuestion('Do you have any allergies?', ['no', 'fever']), null)
   assert.equal(answerToQuestion('Do you have any allergies?', ['no', 'thank_you']).en, 'No, I do not have any allergies.')
 })
+
+test('the real pain sign (painful) also starts a pain answer with its place', () => {
+  const [a] = answersFromEntries([e('saya', 'painful', 'chest')])
+  assert.equal(a.kind, 'pain')
+  assert.equal(a.pain.site, 'Chest')
+})

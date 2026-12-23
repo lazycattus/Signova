@@ -111,4 +111,5 @@ Short record of project decisions, newest first. Add a line when you and your pa
 - The BIM dictionary sign Aina records as `pain` is **Sakit, Penyakit (Sick, Disease)**: one hand on the forehead. The BIM sign for **Pain** is a different one (Kesakitan, Menyakitkan: a shaking fist at the chest).
 - The id stays `pain` so the clips, the model and the report logic do not change. Only the English wording changed: "I am sick." (was "I am in pain."). Malay stays "Saya sakit." and "sakit dada" / "sakit kepala" still mean pain in that body part.
 - To check with the BIM teacher; if a separate Pain (kesakitan) sign is wanted, record it as a new sign and retrain.
+- **Added `painful` (Kesakitan, Menyakitkan = Pain, Painful):** the real pain sign (a shaking fist at the chest), 39 signs now. It starts the pain report just like `pain`, and with a body sign says "Saya sakit dada" / "I have pain in my chest". Needs ~15 clips recorded, then retrain (the model does not know it until then).
 
